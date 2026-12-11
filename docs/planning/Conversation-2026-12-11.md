@@ -28,3 +28,5 @@ Committed P37 as bf28f96 (not pushed). Cleanup: `gh release delete` and the arti
 User: "pushed, check the CI run" — run 48847233591 (de0398c): windows, linux, licence, deb-install (debian-13, ubuntu-24.04, ubuntu-26.04) green; macos cancelled because GitHub had no macOS runner (not acquired after 15 min, "capacity constraints"); the run shows failure for that only.
 
 User: "put the .deb in dist with TESTS.txt" — dist/ emptied and filled from run 48847233591: linux/ (`mini-daw_1.3.0_amd64.deb`, `mini-daw`), windows/ (setup, exe, com), TESTS.txt (T-PKG-07 steps, Windows quick check).
+
+User re-ran the macOS job (Claude's token cannot): run 48847233591 attempt 2, macos green; the whole run is now green.
