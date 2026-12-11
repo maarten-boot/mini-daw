@@ -38,3 +38,5 @@ User: "yes fix CC1–CC9, then commit" (Plan P37a). Meanwhile the user pushed ff
 User: "pushed, check the CI run" — run 48871844971 (75d3397, P37a): all green, macOS included; deb-install with the window on all three.
 
 Release 1.3.0 prepared: the crosscheck turned out to be #31, not #30 (#30 was the small one before 1.2.1, in Conversation-2026-11-21.md section 26): renumbered everywhere, the Plan's PX list brought up to date (#28–#31). CHANGELOG `## 1.3.0 — 2026-12-11`, README status 1.3.0 (steps P2–P37a), Spec / Plan. Next: user pushes, CI green, tag `v1.3.0`, check the draft (setup, zip, tar.gz, .deb, .dmg, SHA256SUMS), publish; then dist/ from the release run.
+
+User: "pushed, check the CI run" — run 48880515289 (0a37c85) all green. User: "tagged v1.3.0, check the release run" — release run 48882809415: every job green, macOS too; the release job made the draft (Claude's token cannot see drafts: the user checks and publishes it). dist/ filled from that run: linux/ (`mini-daw_1.3.0_amd64.deb`, `mini-daw`), windows/ (setup, exe, com), TESTS.txt (T-PKG-07, Windows quick check).
