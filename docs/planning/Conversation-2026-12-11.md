@@ -20,3 +20,7 @@ Written:
 - Version 1.3.0; CHANGELOG 1.3.0 (unreleased); README Installing / Building; Spec v0.85 (SPEC-PKG-04, CI-02, -04, -05); Plan P37; Tests T-PKG-05 to -07.
 
 Verified locally (Ubuntu 24.04 container, as CI): ctest 288/288, `.deb` made; Depends from dpkg-shlibdeps came out as libgl1 (not libopengl0) — exists on all three targets. lintian: first the description repeated its synopsis (E), then a line over 80 characters (W); both fixed (`CPACK_PACKAGE_DESCRIPTION` in short lines), now clean with `--fail-on error,warning`. Installed, run (`--version`, `--list-devices`), validated (desktop file, icon) and removed in Debian 13, Ubuntu 24.04 and Ubuntu 26.04 containers: all pass. Ubuntu's minimised images drop man pages, so the CI job checks the man page with `dpkg -L`; `! test -e` replaced by `test ! -e` (a negated command does not stop a `set -e` script). The packaged program on Xvfb has WM_CLASS "mini-daw". Not committed yet; CI not run yet.
+
+User: "yes commit, and do the cleanup"
+
+Committed P37 as bf28f96 (not pushed). Cleanup: `gh release delete` and the artifact DELETE both refused with HTTP 403 (Claude's token is read-only), nothing deleted. Script for the user: `tmp/cleanup-ci.sh` (releases v1.0.0 and v1.1.0, tags kept; artifacts older than 14 days).
