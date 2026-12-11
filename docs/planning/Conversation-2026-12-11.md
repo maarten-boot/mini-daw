@@ -44,3 +44,5 @@ User: "pushed, check the CI run" — run 48880515289 (0a37c85) all green. User: 
 The draft was not visible at first: drafts show only when logged in, and the `v1.3.0` tag page shows only source bundles until the draft is published (the job log had the draft URL `…/releases/tag/untagged-b6b311b1f5cfabcab713`). User: "published, check the release" — **1.3.0 published** 2026-12-11 22:10 UTC, Latest, 6 files (setup, zip, tar.gz, .deb, .dmg, SHA256SUMS.txt); the downloaded files match SHA256SUMS.txt; the published `.deb` is byte for byte the one in dist/; the notes have the 1.3.0 section and the `.deb` row. The published `.deb` installed, opened its window and was removed in Debian 13, Ubuntu 24.04 and 26.04 containers. Releases now: 1.3.0, 1.2.2, 1.2.0 (the user deleted 1.0.0 and 1.1.0 earlier).
 
 User deleted release 1.2.0 (cleanup rule): releases now 1.3.0 (Latest) and 1.2.2; all tags kept (v1.0.0 … v1.3.0).
+
+Runs 48887074338 (32dd2c7) and 48887184125 (c032ae6): all green. User: "T-PKG-07 tested on Debian 13 desktop, all OK" — P37 complete.
