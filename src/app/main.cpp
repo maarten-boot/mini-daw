@@ -7261,7 +7261,7 @@ int runGui(AppState& app)
     // would be the title, which has the version in it.
     glfwWindowHintString(GLFW_X11_CLASS_NAME, "mini-daw");
     glfwWindowHintString(GLFW_X11_INSTANCE_NAME, "mini-daw");
-    // The same for Wayland, once GLFW is built with it (P12; crosscheck #30, CC6).
+    // The same for Wayland, once GLFW is built with it (P12; crosscheck #31, CC6).
     glfwWindowHintString(GLFW_WAYLAND_APP_ID, "mini-daw");
 #endif
 

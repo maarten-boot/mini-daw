@@ -31,6 +31,10 @@ User: "put the .deb in dist with TESTS.txt" — dist/ emptied and filled from ru
 
 User re-ran the macOS job (Claude's token cannot): run 48847233591 attempt 2, macos green; the whole run is now green.
 
-User: "prepare release 1.3.0" — first crosscheck #30 (rule: always before a release) over P36a and P37: `Crosscheck-2026-12-11.md`. Independent reviewer on the code plus Claude on the docs: no high findings; CC1–CC2 medium (GLX not declared when built on a newer host / no window test in deb-install; an rc tag's package has version 1.3.0), CC3–CC9 low. Waiting for the user's choice of fixes.
+User: "prepare release 1.3.0" — first crosscheck #31 (rule: always before a release) over P36a and P37: `Crosscheck-2026-12-11.md`. Independent reviewer on the code plus Claude on the docs: no high findings; CC1–CC2 medium (GLX not declared when built on a newer host / no window test in deb-install; an rc tag's package has version 1.3.0), CC3–CC9 low. Waiting for the user's choice of fixes.
 
 User: "yes fix CC1–CC9, then commit" (Plan P37a). Meanwhile the user pushed ff795ef: run 48864640343 green apart from macOS, again not started for lack of a GitHub macOS runner (docs-only commit, not re-run). Fixes checked in containers: tests 288/288, `libglx0` in Depends, folders 0755 with umask 002, lintian clean, `1.3.0~rc1` for an rc (refused when it does not fit), the same doc files from a second configure; `deb-install` steps with the window on all three systems. Found while testing: the script report is `<name>.report.txt` without the script's `.txt`, so the CI step passes `--script-report`. User: "ok, commit when the check passes" — committed.
+
+User: "pushed, check the CI run" — run 48871844971 (75d3397, P37a): all green, macOS included; deb-install with the window on all three.
+
+Release 1.3.0 prepared: the crosscheck turned out to be #31, not #30 (#30 was the small one before 1.2.1, in Conversation-2026-11-21.md section 26): renumbered everywhere, the Plan's PX list brought up to date (#28–#31). CHANGELOG `## 1.3.0 — 2026-12-11`, README status 1.3.0 (steps P2–P37a), Spec / Plan. Next: user pushes, CI green, tag `v1.3.0`, check the draft (setup, zip, tar.gz, .deb, .dmg, SHA256SUMS), publish; then dist/ from the release run.

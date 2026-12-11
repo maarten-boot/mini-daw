@@ -26,7 +26,7 @@ install(FILES ${PROJECT_SOURCE_DIR}/README.md ${PROJECT_SOURCE_DIR}/THIRD_PARTY.
 # The Debian copyright file: mini-daw's licence and where the bundled
 # libraries' licences are listed.
 file(READ ${PROJECT_SOURCE_DIR}/LICENSE minidaw_license)
-# Read at configure time: configure again when it changes (crosscheck #30, CC5).
+# Read at configure time: configure again when it changes (crosscheck #31, CC5).
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/LICENSE)
 file(WRITE ${pkg_dir}/copyright
 "mini-daw\n"

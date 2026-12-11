@@ -116,7 +116,7 @@ def main() -> int:
                     errors.append(f"{wf.relative_to(root)}:{n}: action not pinned to a commit SHA: {m.group(1)}")
             # Container images (P37): pinned by digest, the tag as a comment.
             # Both `image: <x>` and the one-line `container: <x>`; the value
-            # may be quoted (crosscheck #30, CC4).
+            # may be quoted (crosscheck #31, CC4).
             m = re.match(r"\s*-?\s*(?:image|container):\s*([\"']?)([^\s#\"']+)\1", line)
             if m and "${{" not in m.group(2) and not re.search(r"@sha256:[0-9a-f]{64}$", m.group(2)):
                 errors.append(f"{wf.relative_to(root)}:{n}: container image not pinned by digest: {m.group(2)}")

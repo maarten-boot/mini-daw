@@ -1,4 +1,4 @@
-# Crosscheck #30 — 2026-12-11 (after P36a and P37, before release 1.3.0)
+# Crosscheck #31 — 2026-12-11 (after P36a and P37, before release 1.3.0)
 
 Scope: everything since crosscheck #29 (commit `0c3e9d4`, release 1.2.0): P36a (1.2.1 / 1.2.2, Connections first after an update) and P37 (the Debian package). Spec v0.85, Plan, Tests, README, CHANGELOG, CLAUDE.md, and the code at `ff795ef`.
 

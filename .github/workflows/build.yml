@@ -97,7 +97,7 @@ jobs:
           key: deps-linux-${{ hashFiles('cmake/Dependencies.cmake') }}
 
       - name: Configure
-        # The .deb (P37): its dates from the commit (crosscheck #30, CC5); for a
+        # The .deb (P37): its dates from the commit (crosscheck #31, CC5); for a
         # test tag v1.3.0-rc1 the package version 1.3.0~rc1, below 1.3.0 (CC2).
         run: |
           set -euo pipefail
