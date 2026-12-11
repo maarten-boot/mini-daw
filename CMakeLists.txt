@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 
 project(minidaw
-    VERSION 1.2.2
+    VERSION 1.3.0
     DESCRIPTION "Small MIDI/audio recorder with VST3 instrument hosting"
     LANGUAGES C CXX)
 
@@ -52,6 +52,11 @@ endif()
 include(cmake/Dependencies.cmake)
 
 add_subdirectory(src)
+
+# Linux install rules and the .deb (P37, SPEC-PKG-04).
+if(MINIDAW_BUILD_APP AND UNIX AND NOT APPLE)
+    include(cmake/LinuxPackage.cmake)
+endif()
 
 if(MINIDAW_BUILD_TESTS)
     enable_testing()

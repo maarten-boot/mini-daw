@@ -1,0 +1,22 @@
+# Conversation 2026-12-11
+
+## Debian package (P37)
+
+User: "inspect the current project and see if we can also build a debian 13 installable .deb"
+
+Findings: one program with the libraries built in; at run time only libc6, libstdc++6, libgcc-s1, libasound2t64, libpulse0, libopengl0, libx11-6 (all in Debian 13). Settings in `~/.config/mini-daw`, nothing read from next to the program, so `/usr/bin` works without code changes. No install rules, no `.desktop` file yet; the release had only a `tar.gz` for Linux. Proposed P37: CMake install rules + CPack DEB, a CI job that installs the `.deb` in containers, the release adds it.
+
+CI cleanup warning (global rule): 4 releases (1.0.0, 1.1.0, 1.2.0, 1.2.2; 1.2.1 is a tag without a release — first reported wrongly as 5 releases, corrected later the same day) and all 138 CI artifacts older than 14 days. Proposed: keep 1.2.2 and 1.2.0, delete releases 1.0.0 and 1.1.0 (tags kept), and the old artifacts. Not answered yet: nothing deleted.
+
+User: "yes start P37, if a ubu 24 also installs on deb 13 and possibly on ubu 26 then that is my favourite"
+
+So the `.deb` is built in the existing `linux` job on Ubuntu 24.04 (glibc 2.39, `libasound2t64` — the same package names in Debian 13 and Ubuntu 26.04), and a new job `deb-install` installs it in Debian 13, Ubuntu 24.04 and Ubuntu 26.04 containers. Maintainer field: the GitHub no-reply address that is already in the public commits (no other address published).
+
+Written:
+- `cmake/LinuxPackage.cmake` (included from the top `CMakeLists.txt` on Linux): install rules in component `minidaw` (program, `res/linux/mini-daw.desktop`, icon in hicolor 256×256, man page from `res/linux/mini-daw.1.in`, `/usr/share/doc/mini-daw/` with copyright, README, THIRD_PARTY, CHANGELOG.md.gz, Debian changelog.gz); CPack DEB: `CPACK_INSTALL_CMAKE_PROJECTS` with only that component (the fetched libraries have install rules of their own), dpkg-shlibdeps, stripped, section sound, Recommends xdg-utils.
+- `src/app/main.cpp`: X11 class / instance `mini-daw` on Linux, to match `StartupWMClass` (the default was the title with the version).
+- CI: `linux` job installs dpkg-dev, file, lintian; makes the `.deb`, lintian with `--fail-on error,warning`, uploads `mini-daw-linux-deb`. Job `deb-install` (matrix, images pinned by index digest). Release job copies `mini-daw_<v>_amd64.deb` and waits for `deb-install`.
+- `tools/check_licenses.py`: `image:` lines must be pinned by `@sha256:`. `tools/release_notes.py`: a row for the `.deb`.
+- Version 1.3.0; CHANGELOG 1.3.0 (unreleased); README Installing / Building; Spec v0.85 (SPEC-PKG-04, CI-02, -04, -05); Plan P37; Tests T-PKG-05 to -07.
+
+Verified locally (Ubuntu 24.04 container, as CI): ctest 288/288, `.deb` made; Depends from dpkg-shlibdeps came out as libgl1 (not libopengl0) — exists on all three targets. lintian: first the description repeated its synopsis (E), then a line over 80 characters (W); both fixed (`CPACK_PACKAGE_DESCRIPTION` in short lines), now clean with `--fail-on error,warning`. Installed, run (`--version`, `--list-devices`), validated (desktop file, icon) and removed in Debian 13, Ubuntu 24.04 and Ubuntu 26.04 containers: all pass. Ubuntu's minimised images drop man pages, so the CI job checks the man page with `dpkg -L`; `! test -e` replaced by `test ! -e` (a negated command does not stop a `set -e` script). The packaged program on Xvfb has WM_CLASS "mini-daw". Not committed yet; CI not run yet.

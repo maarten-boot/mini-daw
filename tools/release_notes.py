@@ -60,6 +60,7 @@ DOWNLOADS = """\
 | `mini-daw-{v}-windows-x64-setup.exe` | Windows 10 / 11, 64-bit: the installer (Start menu entry, uninstaller) |
 | `mini-daw-{v}-windows-x64.zip` | Windows, without installing: `mini-daw.exe` (window) and `mini-daw.com` (console) |
 | `mini-daw-{v}-linux-x64.tar.gz` | Linux x86-64, built on Ubuntu 24.04 (glibc 2.39 or newer); needs ALSA, PulseAudio or PipeWire-Pulse, X11 and OpenGL |
+| `mini-daw_{v}_amd64.deb` | Debian 13 and Ubuntu 24.04 or newer: `sudo apt install ./mini-daw_{v}_amd64.deb` (menu entry, man page; `sudo apt remove mini-daw` removes it) |
 {macos}| `SHA256SUMS.txt` | the checksums of the files above |
 
 The program is not signed: Windows SmartScreen may ask before it runs{macos_note}.

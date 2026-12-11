@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=mini-daw
+GenericName=Audio and MIDI Recorder
+Comment=Record MIDI and audio on several tracks, with VST3 instruments
+Exec=mini-daw
+Icon=mini-daw
+Terminal=false
+Categories=AudioVideo;Audio;Recorder;Midi;
+Keywords=record;recorder;midi;audio;daw;vst3;
+StartupWMClass=mini-daw
+SingleMainWindow=true

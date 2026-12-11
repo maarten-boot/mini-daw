@@ -82,6 +82,8 @@ ctest --test-dir build --output-on-failure
 ./build/src/mini-daw
 ```
 
+To make the Debian package as well (needs `dpkg-dev`): `(cd build && cpack -G DEB)` writes `build/mini-daw_<version>_amd64.deb`. Built on Ubuntu 24.04 it installs on Debian 13 and Ubuntu 24.04 or newer; built on a newer system it needs that system's libraries.
+
 ### macOS (Xcode or its Command Line Tools)
 
 ```
@@ -260,7 +262,15 @@ Without installing: unpack `mini-daw-<version>-windows-x64.zip` anywhere and sta
 
 ### Linux (x86-64)
 
-The build is made on Ubuntu 24.04 and needs glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40 or later). It uses ALSA (MIDI, and audio) or PulseAudio / PipeWire's Pulse server (audio), X11 (also XWayland) and OpenGL. On Ubuntu / Debian these are usually there already; if not:
+**Debian 13, Ubuntu 24.04 or newer:** install the package (from 1.3.0 on); `apt` installs what it needs:
+
+```
+sudo apt install ./mini-daw_<version>_amd64.deb
+```
+
+mini-daw is then in the menu (Sound & Video) and starts with `mini-daw` in a terminal; `man mini-daw` lists its options. A newer `.deb` installs over the older one the same way. `sudo apt remove mini-daw` removes it; your settings and recordings stay (see below).
+
+**Other distributions:** the `.tar.gz`. The build is made on Ubuntu 24.04 and needs glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40 or later). It uses ALSA (MIDI, and audio) or PulseAudio / PipeWire's Pulse server (audio), X11 (also XWayland) and OpenGL. On Ubuntu / Debian these are usually there already; if not:
 
 ```
 sudo apt install libasound2t64 libpulse0 libx11-6 libopengl0

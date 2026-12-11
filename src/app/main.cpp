@@ -7255,6 +7255,13 @@ int runGui(AppState& app)
     }
     minidaw::app::rendererWindowHints();
     glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);  // shown once it has its size and place (SPEC-UI-09)
+#if defined(__linux__)
+    // The X11 class matches StartupWMClass in mini-daw.desktop (P37): the
+    // desktop shows mini-daw's icon and name for its windows. The default
+    // would be the title, which has the version in it.
+    glfwWindowHintString(GLFW_X11_CLASS_NAME, "mini-daw");
+    glfwWindowHintString(GLFW_X11_INSTANCE_NAME, "mini-daw");
+#endif
 
     const std::string title = std::string(minidaw::kProductName) + " " + minidaw::kVersion;
     GLFWwindow* window = glfwCreateWindow(1280, 760, title.c_str(), nullptr, nullptr);

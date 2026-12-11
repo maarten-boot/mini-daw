@@ -1,0 +1,63 @@
+.TH MINI-DAW 1 "@MINIDAW_MAN_DATE@" "mini-daw @PROJECT_VERSION@" "User Commands"
+.SH NAME
+mini-daw \- small MIDI and audio recorder with VST3 instrument hosting
+.SH SYNOPSIS
+.B mini-daw
+[\fB\-\-config\fR \fIfile\fR]
+[\fB\-\-list\-devices\fR | \fB\-\-audio\-test\fR \fIseconds\fR [\fB\-\-monitor\fR] |
+\fB\-\-record\-test\fR \fIseconds\fR \fIfolder\fR | \fB\-\-contrast\-report\fR |
+\fB\-\-version\fR | \fB\-\-help\fR |
+\fB\-\-script\fR \fIfile\fR [\fB\-\-script\-report\fR \fIfile\fR] | \fB\-\-remote\fR]
+.SH DESCRIPTION
+.B mini-daw
+records MIDI and audio input on several tracks at once, with monitoring and
+playback, and plays MIDI tracks through VST3 instruments.
+Without options it opens its window.
+.SH OPTIONS
+.TP
+.BR \-\-config " " \fIfile\fR
+Use this settings file instead of \fI~/.config/mini\-daw/config.ini\fR.
+The log is written next to it.
+.TP
+.B \-\-list\-devices
+List the audio and MIDI devices and quit.
+.TP
+.BR \-\-audio\-test " " \fIseconds\fR " [" \-\-monitor ]
+Open the audio devices for that long and report what happened.
+.TP
+.BR \-\-record\-test " " "\fIseconds\fR \fIfolder\fR"
+Record audio and every MIDI input into the folder for that long.
+.TP
+.B \-\-contrast\-report
+Print the contrast of every colour pair.
+.TP
+.B \-\-version
+Print the version and build.
+.TP
+.B \-\-help
+Print the options and the script commands.
+.TP
+.BR \-\-script " " \fIfile\fR " [" \-\-script\-report " " \fIfile\fR ]
+Run the window and do what the file says, then quit.
+Exit code 0 if every line worked, 1 if not, 2 for a script with errors,
+3 if mini-daw is already running with this config.
+.B mini-daw \-\-help
+lists the commands.
+.TP
+.B \-\-remote
+Let other programs send script commands over HTTP for this run.
+.SH FILES
+.TP
+.I ~/.config/mini\-daw/
+Settings, log and plugin list (or \fI$XDG_CONFIG_HOME/mini\-daw/\fR).
+.TP
+.I ~/Music/mini\-daw/
+Recordings, unless another folder is chosen.
+.TP
+.IR ~/.vst3 ", " /usr/lib/vst3 ", " /usr/local/lib/vst3
+Where VST3 instruments are found, besides folders added in the program.
+.SH SEE ALSO
+.UR https://github.com/maarten-boot/mini-daw
+.UE
+.PP
+VST is a registered trademark of Steinberg Media Technologies GmbH.

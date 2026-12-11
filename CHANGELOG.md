@@ -2,6 +2,11 @@
 
 Every release of mini-daw, newest first. A release's section here becomes its notes on GitHub (`tools/release_notes.py`; the release job refuses a tag without one), so links in it are full URLs. Before 1.0.0 there were no releases: the builds were numbered `0.<step>.<round>` after the steps in `docs/planning/Plan.md`. From 1.0.0 on: `1.<minor>.<patch>`, the minor number raised by a step that adds something, the patch number by fixes.
 
+## 1.3.0 — unreleased
+
+- **A package for Debian and Ubuntu.** `mini-daw_1.3.0_amd64.deb` installs on Debian 13 and Ubuntu 24.04 or newer with `sudo apt install ./mini-daw_1.3.0_amd64.deb`: mini-daw then has a menu entry with its icon, a man page (`man mini-daw`), and is removed again with `sudo apt remove mini-daw` (your settings and recordings stay). See [Linux](https://github.com/maarten-boot/mini-daw#linux-x86-64) in the README. The `.tar.gz` is still there for other distributions.
+- On Linux the window now tells the desktop it is "mini-daw" (not its title with the version), so the dock shows the right name and icon.
+
 ## 1.2.2 — 2026-11-27
 
 - **Connections first after an update.** With settings from an earlier version (1.1.0, or 1.2.0 already used once), the Connections tab sat at the right, before Terms, and mini-daw opened on the tab you used last, so the new tab was easy to miss. It now comes first and is shown once at the next start; after that mini-daw opens on the tab you used last again, and you can still drag the tabs into any order. (1.2.1 was built but not published: it did not move the tab for settings already saved by 1.2.0.)
