@@ -115,9 +115,11 @@ def main() -> int:
                 if not re.fullmatch(r"[0-9a-f]{40}", ref):
                     errors.append(f"{wf.relative_to(root)}:{n}: action not pinned to a commit SHA: {m.group(1)}")
             # Container images (P37): pinned by digest, the tag as a comment.
-            m = re.match(r"\s*-?\s*image:\s*([^\s#]+)", line)
-            if m and "${{" not in m.group(1) and not re.search(r"@sha256:[0-9a-f]{64}$", m.group(1)):
-                errors.append(f"{wf.relative_to(root)}:{n}: container image not pinned by digest: {m.group(1)}")
+            # Both `image: <x>` and the one-line `container: <x>`; the value
+            # may be quoted (crosscheck #30, CC4).
+            m = re.match(r"\s*-?\s*(?:image|container):\s*([\"']?)([^\s#\"']+)\1", line)
+            if m and "${{" not in m.group(2) and not re.search(r"@sha256:[0-9a-f]{64}$", m.group(2)):
+                errors.append(f"{wf.relative_to(root)}:{n}: container image not pinned by digest: {m.group(2)}")
 
     # VST trademark (SPEC-LIC-05, T-LIC-06) ------------------------------------
     sentence = "VST is a registered trademark of Steinberg Media Technologies GmbH."

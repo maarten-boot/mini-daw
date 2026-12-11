@@ -20,6 +20,7 @@ Planning documents live in `docs/planning/`: read `Spec.md`, `Plan.md`, `Tests.m
 - `src/app/` — GUI: `main.cpp`, `imgui_theme.cpp` (palette → ImGui), `state_cues.cpp` (hover / pressed / disabled / selected cues through ImGui's item hooks, PL1), `folder_chooser.cpp` (Browse…, P19), `window_place.cpp` (where a new own window first opens, P26a), `plugin_window.cpp` (plugin editor windows, P10d), `remote_server.cpp` (remote control over HTTP with cpp-httplib, P25b), `renderer_d3d11.cpp` (Windows), `renderer_opengl.cpp` (Linux/macOS). `tests/test_state_cues.cpp` runs the cues in a headless ImGui context.
 - `tests/` — Catch2 tests; test names start with their Tests.md ID where there is one (e.g. `T-UI-02: ...`).
 - `tools/check_licenses.py` — licence, ASIO-file and action-pinning check (also a ctest).
+- `cmake/LinuxPackage.cmake`, `res/linux/` — Linux install rules and the Debian package (P37, SPEC-PKG-04): menu entry, man page (`mini-daw.1.in`), copyright and changelogs; CPack DEB with dpkg-shlibdeps plus `libglx0` (GLFW opens GLX with dlopen). `MINIDAW_DEB_VERSION` is `1.3.0~rc1` for an rc tag (CI sets it).
 - `tools/release_notes.py` — release tag check (tag = CMake version) and the notes from `CHANGELOG.md`; used by the CI job `release` on a pushed tag (P33).
 - `tools/midi_test/` — make a test MIDI file and check the timing of a recorded MIDI take (T-REC-01/04).
 - `dist/` — not committed; test builds for the user to try. **Only the current build lives there:** empty `dist/` before putting a new build in (user's rule, 2026-11-02), so there is one place to look; say which commit/step it is. Put the Windows and Linux builds of the same CI run there together, and a `dist/TESTS.txt` with what to test in this cycle (user's rules, 2026-11-07/08). The local Linux build needs glibc 2.43; the CI download (built on Ubuntu 24.04, glibc 2.39) runs on more systems.
@@ -37,6 +38,8 @@ cmake --build <build-win>
 rm -rf dist/* && mkdir -p dist/windows && cp <build-win>/src/mini-daw.exe <build-win>/src/mini-daw.com dist/windows/
 ```
 Windows/MSVC is built by GitHub Actions (`.github/workflows/build.yml`).
+
+Debian package (P37): `cd <build> && cpack -G DEB` (needs `dpkg-dev`; `lintian --fail-on error,warning <deb>`). Build it in an `ubuntu:24.04` container as CI does (a package built on this Ubuntu 26.04 VM needs 26.04's libraries); test installs in `debian:13`, `ubuntu:24.04` and `ubuntu:26.04` containers. Ubuntu's container images leave out man pages (check with `dpkg -L`).
 
 ## How things were verified on this machine (Linux VM)
 - **Stopping the GUI:** `pkill -x mini-daw` (`pkill -f` with the command line also matches, and kills, the calling shell).

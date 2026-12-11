@@ -301,6 +301,7 @@ When mini-daw first opens an audio input (usually at its first start), macOS ask
 - **VST3 instruments only:** no effects, no VST2 / CLAP / LV2 plugins.
 - **No editing** of notes or audio; MIDI is recorded at a fixed 120 BPM grid (or SMPTE), without a tempo map.
 - **Export audio:** no MP3 (its encoder is not under a licence mini-daw can use).
+- **The Linux `.deb` updates by hand:** it does not come from an APT repository, so `apt upgrade` does not see new versions; install the next `.deb` over it.
 - **Not signed:** Windows SmartScreen may warn on the first start (More info → Run anyway); macOS refuses the first start until you choose Open Anyway (see Installing).
 - **Max contrast (21:1):** hover and selection are shown by frames and marks instead of colours.
 
