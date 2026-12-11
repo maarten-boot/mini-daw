@@ -24,3 +24,7 @@ Verified locally (Ubuntu 24.04 container, as CI): ctest 288/288, `.deb` made; De
 User: "yes commit, and do the cleanup"
 
 Committed P37 as bf28f96 (not pushed). Cleanup: `gh release delete` and the artifact DELETE both refused with HTTP 403 (Claude's token is read-only), nothing deleted. Script for the user: `tmp/cleanup-ci.sh` (releases v1.0.0 and v1.1.0, tags kept; artifacts older than 14 days).
+
+User: "pushed, check the CI run" — run 48847233591 (de0398c): windows, linux, licence, deb-install (debian-13, ubuntu-24.04, ubuntu-26.04) green; macos cancelled because GitHub had no macOS runner (not acquired after 15 min, "capacity constraints"); the run shows failure for that only.
+
+User: "put the .deb in dist with TESTS.txt" — dist/ emptied and filled from run 48847233591: linux/ (`mini-daw_1.3.0_amd64.deb`, `mini-daw`), windows/ (setup, exe, com), TESTS.txt (T-PKG-07 steps, Windows quick check).
