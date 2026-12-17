@@ -54,9 +54,14 @@
 - CHANGELOG `## 1.4.0 — 2026-12-17`, README status 1.4.0 and steps P2–P38, Spec v0.91, Plan. `tools/release_notes.py v1.4.0` builds the notes.
 - Release steps (Plan P33): commit, push, CI green; `git tag v1.4.0 && git push origin v1.4.0`; check the draft and publish; `dist/` from that run.
 
+## Release 1.4.0
+- Push of `db4b806`: run 50079079188, the macOS job cancelled (no macOS runner free: "not acquired by Runner", capacity); Claude's token cannot rerun jobs; the user reran it: green.
+- User tagged `v1.4.0` (on `db4b806`). Release run 50118663646 all green; the job made the draft (Claude's token cannot see drafts: the user checks and publishes it).
+- `dist/` emptied and filled from run 50118663646: Linux .deb + program, Windows setup / exe / com; `dist/TESTS.txt` for 1.4.0 (param with the editor open, params on a JUCE plugin, Windows quick check).
+
 ## Handover (state at the end of 2026-12-17)
-- **Where it stopped:** P38, crosscheck #32 fixes CC1–CC4, CC6–CC8 pushed; `./build` (Brisbane's binary) is `d20e65d`. Crosscheck #33 fixes pushed; crosscheck #34 and release 1.4.0 prepared, committed, not pushed.
-- **Next:** push; CI green; the user tags `v1.4.0`; check the draft release, publish; `dist/` from the release run. No open decisions (CC5 of #32 kept, CC3 / CC5 of #33 accepted). The CHANGELOG has `## 1.4.0 — 2026-12-17`.
+- **Where it stopped:** P38, crosscheck #32 fixes CC1–CC4, CC6–CC8 pushed; `./build` (Brisbane's binary) is `d20e65d`. Crosscheck #34 and release 1.4.0 pushed; tag `v1.4.0`; release run 50118663646 green, draft made; `dist/` holds its builds.
+- **Next:** the user publishes the draft (6 files expected: tar.gz, dmg, setup.exe, zip, .deb, SHA256SUMS.txt); the user's tests in `dist/TESTS.txt`. No open decisions (CC5 of #32 kept, CC3 / CC5 of #33 accepted). The CHANGELOG has `## 1.4.0 — 2026-12-17`.
 - **How to test:** scratch build `/tmp/claude-1000/s/535518444578/scratchpad/build` (Ninja Release); `DISPLAY=:77 ctest -j2` (start `Xvfb :77 -screen 0 1150x750x24 -noreset &` first if `xdpyinfo -display :77` fails); P38 alone: `minidaw_tests "[T-RUN-08]"`, `ctest -R 'script param|T-RUN-07' -V`.
 - **Files to read first:** `Crosscheck-2026-12-17.md`, `src/core/src/instrument.cpp` (`automateParameter`, `flushParameters`, `Impl::addParam`), `src/core/src/render.cpp`, `src/app/main.cpp` (`cmd == "param"`, `scriptState`), `tests/vst3_testsynth/testsynth.cpp` (hooks 8, 100–139).
 - **Gotchas:** `./build` is used by the Brisbane project (`../mini-daw/build/src/mini-daw`); rebuild it only when Brisbane is not running tests, with `-j2`. The project path is now `/home/mboot/share-local/...` (was `/net/192.168.122.1/home/mboot/...`). The test synth now has 48 parameters (the script case expects that number); its first Spare (ID 100) turns the right channel down.
