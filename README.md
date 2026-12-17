@@ -35,7 +35,7 @@ A small program to record MIDI and audio input on several tracks at once, with m
 **Playing**
 - Space = Play / Stop, Home = to the start; volume, mute and solo per track. MIDI tracks play to a MIDI output or an instrument you choose.
 - The transport (Play, Record, Auto record …) is above the tabs, the same on every tab.
-- The **Timeline** tab shows all recordings (auto parts "A" and takes "R") in time order, in lines like text, with long pauses drawn short and labelled with their real length. Double-click one to hear it, or load it onto the tracks; right-click one to name it, write notes about it, or delete it (it goes into a `deleted` folder, so you can get it back).
+- The **Timeline** tab shows all recordings (auto parts "A" and takes "R") in time order, in lines like text, with long pauses drawn short and labelled with their real length. Double-click one to hear it, or load it onto the tracks; right-click one to name it, write notes about it, or delete it (it goes into a `deleted` folder, so you can get it back). Its zoom is kept for the next start (`zoom` under `[timeline]` in the config file, 0.5 to 100 pixels per second).
 - File → Open take folder… loads earlier takes.
 
 **Instruments (VST3)**

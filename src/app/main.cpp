@@ -276,7 +276,6 @@ struct AppState {
     minidaw::WrappedTimeline timelineWrap;            // P30: the layout in lines, cut again when it or the width changes
     std::uint64_t wrapStamp = 0, layoutStamp = 1;
     float wrapWidth = 0.0f;
-    float timelineZoom = 4.0f;                        // pixels per second, at 16 px text
     std::filesystem::path previewFolder;              // a recording played on its own (not the tracks)
     std::uint64_t previewLength = 0;
     std::uint64_t songPosition = 0;                   // where the song was when a preview started (T5)
@@ -4645,8 +4644,9 @@ void drawTimeline(AppState& app)
     if (ImGui::SmallButton("Refresh")) app.recordingsDirty = true;
     ImGui::SameLine();
     ImGui::SetNextItemWidth(14 * em);
-    ImGui::SliderFloat("Zoom (pixels per second)", &app.timelineZoom, 0.5f, 100.0f, "%.1f",
-                       ImGuiSliderFlags_Logarithmic);
+    ImGui::SliderFloat("Zoom (pixels per second)", &app.config.timeline.zoom, minidaw::kMinTimelineZoom,
+                       minidaw::kMaxTimelineZoom, "%.1f", ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp);
+    if (ImGui::IsItemDeactivatedAfterEdit()) saveConfig(app);  // kept for the next start (P39)
     // On its own line: beside the slider it became a tall narrow column in a small window.
     ImGui::TextWrapped("From %s. A = auto record part, R = Record take. Pauses longer than 10 s are drawn short, "
                        "with their real length.",
@@ -4657,7 +4657,7 @@ void drawTimeline(AppState& app)
         return;
     }
     const float scale = em / 16.0f;
-    const float pps = app.timelineZoom * scale;
+    const float pps = app.config.timeline.zoom * scale;
     const float minWidth = ImGui::CalcTextSize("> A 00:00 00:00 REC").x + 2 * ImGui::GetStyle().FramePadding.x;
     // As wide as its longest label, which is drawn inside it (P30: the blocks follow on the same line).
     const float gapWidth = std::max({6.0f * em, ImGui::CalcTextSize("+23 h 59 min").x + 0.8f * em,

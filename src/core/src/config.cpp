@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -96,6 +97,40 @@ bool parseUnsigned(const std::string& text, unsigned int& out)
     }
     out = static_cast<unsigned int>(v);
     return true;
+}
+
+// "12", "4.5", "0.25": digits with at most one point, no sign or exponent;
+// the same on every system (strtod follows the locale's decimal sign).
+bool parseDecimal(const std::string& text, double& out)
+{
+    double v = 0, scale = 0;
+    bool digits = false;
+    for (char ch : text) {
+        if (ch == '.' && scale == 0) {
+            scale = 1;
+        } else if (ch >= '0' && ch <= '9') {
+            digits = true;
+            if (scale == 0) {
+                v = v * 10 + (ch - '0');
+                if (v > 1e7) return false;
+            } else {
+                scale /= 10;
+                v += (ch - '0') * scale;
+            }
+        } else {
+            return false;
+        }
+    }
+    if (!digits) return false;
+    out = v;
+    return true;
+}
+
+// One decimal: 4.0, 12.5 (no locale).
+std::string tenths(double v)
+{
+    const long long t = std::llround(v * 10);
+    return std::to_string(t / 10) + "." + std::to_string(t % 10);
 }
 
 // true/false, yes/no, on/off, 1/0 (any case).
@@ -412,6 +447,13 @@ ConfigLoadResult parseConfig(std::string_view text, std::string_view sourceName)
             if (!bad.empty()) warn("unknown tab '" + bad + "' in order (known: " + knownTabs() + "); left out.");
             cfg.tabs.order = normalizeTabOrder(ids);
             orderGiven = !ids.empty();
+        } else if (section == "timeline" && key == "zoom") {
+            double z = 0;
+            if (parseDecimal(std::string(trim(value)), z) && z >= kMinTimelineZoom && z <= kMaxTimelineZoom) {
+                cfg.timeline.zoom = static_cast<float>(z);
+            } else {
+                warn("zoom '" + value + "' must be a number from 0.5 to 100. Using 4.");
+            }
         } else if (section == "tabs" && key == "connections_first") {
             connectionsFirstDone = lower(trim(value)) == "done";
         } else if (section == "tabs" && key == "last") {
@@ -685,6 +727,10 @@ std::string defaultConfigText()
            "; Connections was put first once after an update (written by mini-daw).\n"
            "connections_first = done\n"
            "\n"
+           "[timeline]\n"
+           "; The Timeline tab's zoom, pixels per second (0.5 to 100; written by mini-daw).\n"
+           "zoom = 4.0\n"
+           "\n"
            "[audio]\n"
            "; Device names as shown in the program, in quotes,\n"
            "; or (default) for the system default, or (none).\n"
@@ -839,6 +885,8 @@ std::string saveConfigFile(const std::filesystem::path& path, const AppConfig& c
         text = setConfigValue(text, "tabs", "last", isTabId(config.tabs.last) ? config.tabs.last : TabSettings{}.last);
         text = setConfigValue(text, "tabs", "connections_first", "done");
     }
+    text = setConfigValue(text, "timeline", "zoom",
+                          tenths(std::clamp(config.timeline.zoom, kMinTimelineZoom, kMaxTimelineZoom)));
     if (config.window.hasGeometry) {
         text = setConfigValue(text, "window", "x", std::to_string(config.window.x));
         text = setConfigValue(text, "window", "y", std::to_string(config.window.y));

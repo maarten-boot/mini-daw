@@ -693,3 +693,31 @@ TEST_CASE("T-UI-36: area colours are read and written back", "[config][T-UI-36]"
     const auto bad = minidaw::parseConfig("[theme]\ntimeline = #FFF4D6\nrecording = blue\n");
     CHECK(bad.warnings.size() == 2);  // the unquoted # is a comment: empty, and "blue" is no colour
 }
+
+TEST_CASE("T-PLAY-23: the Timeline zoom is kept from one run to the next", "[config][T-PLAY-23]")
+{
+    CHECK(parseConfig(defaultConfigText()).config.timeline.zoom == kDefaultTimelineZoom);
+    CHECK(parseConfig("").config.timeline.zoom == kDefaultTimelineZoom);  // an older config: the default
+    const auto r = parseConfig("[timeline]\nzoom = 12.5\n");
+    CHECK(r.warnings.empty());
+    CHECK(r.config.timeline.zoom == 12.5f);
+    CHECK(parseConfig("[timeline]\nzoom = 0.5\n").config.timeline.zoom == 0.5f);
+    CHECK(parseConfig("[timeline]\nzoom = 100\n").config.timeline.zoom == 100.0f);
+    for (const char* bad : {"0.4", "100.1", "-3", "abc", "", "1.2.3", "1e2", ".", "4,5"}) {
+        INFO(bad);
+        const auto b = parseConfig(std::string("[timeline]\nzoom = ") + bad + "\n");
+        CHECK(b.warnings.size() == 1);
+        CHECK(b.config.timeline.zoom == kDefaultTimelineZoom);
+    }
+    // Saved with one decimal, read back.
+    TempDir dir;
+    AppConfig cfg;
+    cfg.timeline.zoom = 23.46f;
+    REQUIRE(saveConfigFile(dir.path / "c.ini", cfg).empty());
+    CHECK(loadConfigFile(dir.path / "c.ini").config.timeline.zoom == 23.5f);  // one decimal in the file
+    cfg.timeline.zoom = 0.5f;
+    REQUIRE(saveConfigFile(dir.path / "c.ini", cfg).empty());
+    const auto back = loadConfigFile(dir.path / "c.ini");
+    CHECK(back.warnings.empty());
+    CHECK(back.config.timeline.zoom == 0.5f);
+}

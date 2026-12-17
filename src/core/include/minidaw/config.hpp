@@ -69,6 +69,10 @@ inline constexpr int kDefaultSpaceUnit = 4;
 inline constexpr int kMaxSpaceUnit = 16;
 inline constexpr float kMinFontSize = 12.0f;
 inline constexpr float kMaxFontSize = 32.0f;
+// The Timeline tab's zoom, pixels per second at 16 px text (SPEC-PLAY-07, P39).
+inline constexpr float kDefaultTimelineZoom = 4.0f;
+inline constexpr float kMinTimelineZoom = 0.5f;
+inline constexpr float kMaxTimelineZoom = 100.0f;
 
 // Special device names in the config file.
 inline constexpr const char* kDefaultDevice = "(default)";  // the system's default device
@@ -178,6 +182,11 @@ bool isTabId(std::string_view id);
 // Pinned at the right end of the tab bar, not movable (P30): "terms".
 bool isPinnedTab(std::string_view id);
 
+// [timeline] zoom: kept from one run to the next (P39), one decimal in the file.
+struct TimelineSettings {
+    float zoom = kDefaultTimelineZoom;
+};
+
 struct TabSettings {
     std::vector<std::string> order = defaultTabOrder();
     std::string last = "connections";  // shown at start: the tab used last (a new user: Connections, P36)
@@ -262,6 +271,7 @@ struct AppConfig {
     int spaceUnit = kDefaultSpaceUnit;  // pixels, 0 .. kMaxSpaceUnit
     WindowSettings window;
     TabSettings tabs;
+    TimelineSettings timeline;
     AudioSettings audio;
     RecordingSettings recording;
     ProjectSettings project;
