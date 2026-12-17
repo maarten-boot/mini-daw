@@ -124,9 +124,11 @@ struct Vst3Instrument::Impl {
     SpscRing<ParamChange> toController{1024};  // audio thread -> GUI thread (idle)
     std::mutex setParamMutex;                  // several host threads may call setParameter; guards hostParams
     std::map<ParamID, ParamValue> hostParams;  // set by automateParameter (P38)
-    // Raised (under setParamMutex) by a state, a preset and a program: a change
-    // still in toProcessor from before it is skipped, so it cannot land after
-    // the new values (crosscheck #32, CC4).
+    // Raised (under setParamMutex) by a state or preset the plugin accepted: a
+    // change still in toProcessor from before it is skipped, so it cannot land
+    // after the state's values (crosscheck #32, CC4). Not by a program: its
+    // change goes through the same queue, after the older ones, so it wins
+    // anyway and older edits of other parameters are kept (crosscheck #33, CC1).
     std::atomic<std::uint32_t> generation{0};
     void newGeneration()
     {
@@ -397,14 +399,14 @@ bool Vst3Instrument::setState(const std::string& component, const std::string& c
     int32 written = 0;
     cs.write(const_cast<char*>(component.data()), static_cast<int32>(component.size()), &written);
     cs.seek(0, IBStream::kIBSeekSet, nullptr);
-    // Before the state: what is still queued was meant for the old values (CC4).
-    // A refused state drops them too; the controller may then show a value the
-    // processor never got, until the next change of it.
-    m.newGeneration();
     if (m.component->setState(&cs) != kResultOk) {
         error = "The plugin did not accept the saved state.";
-        return false;
+        return false;  // queued changes stay: the old values still hold (crosscheck #33, CC2)
     }
+    // What is still queued was meant for the old values (CC4). A block that runs
+    // while the plugin takes the state may still apply one; plugins guard their
+    // setState against process themselves (crosscheck #33, CC3).
+    m.newGeneration();
     {
         std::lock_guard<std::mutex> lock(m.setParamMutex);
         m.hostParams.clear();  // the state's values from now on (P38)
@@ -535,7 +537,6 @@ bool Vst3Instrument::selectProgram(int index, std::string& error)
     const double v = programNormalized(index, p.steps);
     detail::NoErrorDialogs noDialogs;
     c->setParamNormalized(p.parameter, v);   // the controller (and an open editor) follows
-    impl_->newGeneration();                  // older queued changes are skipped (CC4)
     queueParameter(p.parameter, v, false);   // the processor, at its next block
     {
         std::lock_guard<std::mutex> lock(impl_->setParamMutex);

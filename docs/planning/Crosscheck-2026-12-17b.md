@@ -29,4 +29,12 @@ Checked and not taken over: generation wrap-around at 2³² (compared with `==`,
 
 ## Actions
 
-Waiting for the user's choice.
+User 2026-12-17: "yes fix CC1, CC2, CC4". CC3 and CC5 accepted (CC3 noted in the code comment).
+
+| # | Done |
+|---|------|
+| CC1 | `selectProgram` no longer raises the generation; Spec RUN-04: only a state or preset the plugin accepted drops waiting changes. |
+| CC2 | `setState` raises the generation only after `component->setState` accepted the state. |
+| CC4 | Test synth: the first Spare (ID 100) turns the right channel down (right = left × (1 − value)). T-RUN-08: a Spare edit queued before a program is kept (right 0.1 with Soft 0.2), a refused state keeps a queued Gain 0.7. Both fail with the code of `879a37d`. |
+
+Tests: Linux ctest 291/291. Version stays 1.4.0 (not released).

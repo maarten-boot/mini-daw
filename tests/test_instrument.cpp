@@ -723,13 +723,25 @@ TEST_CASE("T-RUN-08: host automation: parameters listed, set on controller and p
     CHECK(values.size() == list.size());
 
     // Cleared by a program, a state and unloading. A change still queued for
-    // the processor when a program or state comes is skipped: it would land
-    // after the new values otherwise (crosscheck #32, CC4).
+    // the processor when a state comes is skipped: it would land after the
+    // state's values otherwise (crosscheck #32, CC4). Before a program it is
+    // kept: the program comes after it in the queue and wins for what it sets;
+    // the first Spare turns the right channel down, which no program sets
+    // (crosscheck #33, CC1, CC4).
+    REQUIRE(inst.automateParameter(100, 0.5, err));
     REQUIRE(inst.automateParameter(1, 0.8, err));
     REQUIRE(inst.selectProgram(0, err));  // Soft: gain 0.2
     CHECK(inst.hostParameters().empty());
     inst.process(&on, 1, 1024, {}, l.data(), r.data());
     CHECK(peak(l, 0, 1024) == Approx(0.2f).margin(0.01));
+    CHECK(peak(r, 0, 1024) == Approx(0.1f).margin(0.01));  // the Spare edit before the program kept
+    REQUIRE(inst.automateParameter(100, 0.0, err));
+    // A state the plugin refuses drops nothing: the old values still hold (CC2).
+    REQUIRE(inst.automateParameter(1, 0.7, err));
+    CHECK_FALSE(inst.setState(std::string(), std::string(), err));
+    inst.process(&on, 1, 1024, {}, l.data(), r.data());
+    CHECK(peak(l, 0, 1024) == Approx(0.7f).margin(0.01));
+    CHECK(peak(r, 0, 1024) == Approx(0.7f).margin(0.01));
     REQUIRE(inst.automateParameter(1, 0.3, err));
     std::string comp, ctrl;
     REQUIRE(fresh.getState(comp, ctrl, err));  // gain 0.5

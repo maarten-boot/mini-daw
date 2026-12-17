@@ -92,7 +92,9 @@ constexpr ParamID kEditorTicks = 5;     // read-only, hidden: the editor's timer
 constexpr ParamID kEditorReads = 6;     // read-only, hidden: the editor's pipe reads / 1000 (P24)
 constexpr ParamID kEditorTestMode = 7;  // hidden test hook (see above)
 constexpr ParamID kEchoTest = 8;        // hidden test hook: the controller reports an edit of Gain to this value (P38, CC3)
-constexpr ParamID kSpareFirst = 100;    // 40 hidden "Spare" parameters, all with one title (P38, CC1)
+constexpr ParamID kSpareFirst = 100;    // 40 hidden "Spare" parameters, all with one title (P38, CC1);
+                                        // the first one also turns the right channel down: right = left * (1 - value),
+                                        // a value the processor hears that no program sets (crosscheck #33, CC4)
 constexpr int kSpareCount = 40;
 constexpr ProgramListID kFactoryList = 1;
 constexpr double kProgramGain[] = {0.2, 0.5, 0.9};  // Soft, Medium, Loud
@@ -145,6 +147,7 @@ public:
                 if (!q || q->getPoint(q->getPointCount() - 1, offset, v) != kResultOk) continue;
                 if (q->getParameterId() == kGain) gain_ = v;
                 if (q->getParameterId() == kProgram) gain_ = programGain(v);
+                if (q->getParameterId() == kSpareFirst) rightDown_ = v;
             }
         }
         if (data.numOutputs < 1 || data.outputs[0].numChannels < 2) return kResultOk;
@@ -174,7 +177,8 @@ public:
                 sum += std::sin(v.phase) * v.amp;
                 v.phase += v.step;
             }
-            l[s] = r[s] = static_cast<float>(sum * gain_);
+            l[s] = static_cast<float>(sum * gain_);
+            r[s] = static_cast<float>(sum * gain_ * (1.0 - rightDown_));
         }
         data.outputs[0].silenceFlags = 0;
         return kResultOk;
@@ -202,6 +206,7 @@ private:
     Voice voices_[128];
     double sampleRate_ = 48000;
     double gain_ = 0.5;
+    double rightDown_ = 0;  // the first Spare parameter (CC4 test)
 };
 
 struct EditorSize {
