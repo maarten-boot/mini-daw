@@ -27,6 +27,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstring>
@@ -59,6 +60,7 @@ struct ParamChange {
     ParamID id = 0;
     ParamValue value = 0;
     bool fromController = false;  // an edit in the plugin's controller: not echoed back (Q9)
+    std::uint32_t generation = 0;  // Impl::generation when queued; an older one is skipped (CC4)
 };
 
 } // namespace
@@ -122,6 +124,16 @@ struct Vst3Instrument::Impl {
     SpscRing<ParamChange> toController{1024};  // audio thread -> GUI thread (idle)
     std::mutex setParamMutex;                  // several host threads may call setParameter; guards hostParams
     std::map<ParamID, ParamValue> hostParams;  // set by automateParameter (P38)
+    // Raised (under setParamMutex) by a state, a preset and a program: a change
+    // still in toProcessor from before it is skipped, so it cannot land after
+    // the new values (crosscheck #32, CC4).
+    std::atomic<std::uint32_t> generation{0};
+    void newGeneration()
+    {
+        std::lock_guard<std::mutex> lock(setParamMutex);
+        generation.fetch_add(1, std::memory_order_release);
+    }
+    bool current(const ParamChange& c) const { return c.generation == generation.load(std::memory_order_acquire); }
     InstrumentEditor* editor = nullptr;        // the open editor, if any (GUI thread)
     // Audio / render thread: a parameter change into this block's queues (no allocation).
     void addParam(ParamID id, int32 offset, ParamValue value, bool echo)
@@ -385,6 +397,10 @@ bool Vst3Instrument::setState(const std::string& component, const std::string& c
     int32 written = 0;
     cs.write(const_cast<char*>(component.data()), static_cast<int32>(component.size()), &written);
     cs.seek(0, IBStream::kIBSeekSet, nullptr);
+    // Before the state: what is still queued was meant for the old values (CC4).
+    // A refused state drops them too; the controller may then show a value the
+    // processor never got, until the next change of it.
+    m.newGeneration();
     if (m.component->setState(&cs) != kResultOk) {
         error = "The plugin did not accept the saved state.";
         return false;
@@ -519,6 +535,7 @@ bool Vst3Instrument::selectProgram(int index, std::string& error)
     const double v = programNormalized(index, p.steps);
     detail::NoErrorDialogs noDialogs;
     c->setParamNormalized(p.parameter, v);   // the controller (and an open editor) follows
+    impl_->newGeneration();                  // older queued changes are skipped (CC4)
     queueParameter(p.parameter, v, false);   // the processor, at its next block
     {
         std::lock_guard<std::mutex> lock(impl_->setParamMutex);
@@ -672,7 +689,9 @@ void Vst3Instrument::flushParameters()
         m.events.clear();
         m.paramsIn.clearQueue();
         m.paramsOut.clearQueue();
-        for (std::size_t i = 0; i < got; ++i) m.addParam(pc[i].id, 0, pc[i].value, !pc[i].fromController);
+        for (std::size_t i = 0; i < got; ++i) {
+            if (m.current(pc[i])) m.addParam(pc[i].id, 0, pc[i].value, !pc[i].fromController);
+        }
         m.data.numSamples = 0;
         m.processor->process(m.data);
         for (int32 i = 0; i < m.paramsOut.getParameterCount(); ++i) {
@@ -722,7 +741,7 @@ void Vst3Instrument::setParameter(std::uint32_t id, double normalized)
 bool Vst3Instrument::queueParameter(std::uint32_t id, double normalized, bool fromController)
 {
     std::lock_guard<std::mutex> lock(impl_->setParamMutex);  // not the audio thread
-    ParamChange c{id, normalized, fromController};
+    ParamChange c{id, normalized, fromController, impl_->generation.load(std::memory_order_relaxed)};
     return impl_->toProcessor.write(&c, 1);
 }
 
@@ -778,7 +797,9 @@ void Vst3Instrument::process(const InstrumentMidi* events, std::size_t count, st
 
         ParamChange pc[32];
         const std::size_t got = m.toProcessor.read(pc, 32);
-        for (std::size_t i = 0; i < got; ++i) addParam(pc[i].id, 0, pc[i].value, !pc[i].fromController);
+        for (std::size_t i = 0; i < got; ++i) {
+            if (m.current(pc[i])) addParam(pc[i].id, 0, pc[i].value, !pc[i].fromController);
+        }
 
         for (; next < count && events[next].offset < done + n; ++next) {
             const InstrumentMidi& e = events[next];

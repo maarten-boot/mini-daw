@@ -33,9 +33,14 @@
 - User: "pushed, rebuild build for brisbane". CI run 50043123181 (`9a32060`): all jobs passed (Windows, macOS, Linux, licence, deb-install ×3).
 - `./build` rebuilt with `-j2`: `build/src/mini-daw` is 1.4.0, `9a32060` (with the crosscheck #32 fixes).
 
+## CC4: generation number
+- User: "fix CC4 with a generation number", then "ok, commit when tests pass".
+- Each queued parameter change carries `Impl::generation`; `setState` (also a preset) raises it before the plugin gets the state, `selectProgram` before queueing its program change; `process` and `flushParameters` skip older changes. A refused state drops them too.
+- Test in T-RUN-08: fails without the fix (0.30 / 0.40 instead of 0.50). Linux ctest 291/291. Version stays 1.4.0 (unreleased). Spec v0.89.
+
 ## Handover (state at the end of 2026-12-17)
-- **Where it stopped:** P38 and the crosscheck #32 fixes (CC1–CC3, CC6–CC8) pushed; CI green (run 50043123181). `./build` (Brisbane's binary) is `9a32060`.
-- **Next:** the Brisbane scripts as T-RUN-08 M; release 1.4.0 when the user wants it (crosscheck first). Open decisions: CC4 (stale queued change after a state / program: fix with a generation number?) and CC5 (a refused host value fails the whole render: keep, or skip it with a line in the report?). The CHANGELOG has `## 1.4.0 — unreleased`.
-- **How to test:** scratch build `/tmp/claude-1000/s/546795398803/scratchpad/build` (Ninja Release); `DISPLAY=:77 ctest -j2` (start `Xvfb :77 -screen 0 1150x750x24 -noreset &` first if `xdpyinfo -display :77` fails); P38 alone: `minidaw_tests "[T-RUN-08]"`, `ctest -R 'script param|T-RUN-07' -V`.
+- **Where it stopped:** P38 and the crosscheck #32 fixes (CC1–CC3, CC6–CC8) pushed; CI green (run 50043123181). CC4 (generation number) committed, not pushed. `./build` (Brisbane's binary) is `9a32060`.
+- **Next:** the Brisbane scripts as T-RUN-08 M; release 1.4.0 when the user wants it (crosscheck first). Open decision: CC5 (a refused host value fails the whole render: keep, or skip it with a line in the report?). The CHANGELOG has `## 1.4.0 — unreleased`.
+- **How to test:** scratch build `/tmp/claude-1000/s/535518444578/scratchpad/build` (Ninja Release); `DISPLAY=:77 ctest -j2` (start `Xvfb :77 -screen 0 1150x750x24 -noreset &` first if `xdpyinfo -display :77` fails); P38 alone: `minidaw_tests "[T-RUN-08]"`, `ctest -R 'script param|T-RUN-07' -V`.
 - **Files to read first:** `Crosscheck-2026-12-17.md`, `src/core/src/instrument.cpp` (`automateParameter`, `flushParameters`, `Impl::addParam`), `src/core/src/render.cpp`, `src/app/main.cpp` (`cmd == "param"`, `scriptState`), `tests/vst3_testsynth/testsynth.cpp` (hooks 8, 100–139).
 - **Gotchas:** `./build` is used by the Brisbane project (`../mini-daw/build/src/mini-daw`); rebuild it only when Brisbane is not running tests, with `-j2`. The project path is now `/home/mboot/share-local/...` (was `/net/192.168.122.1/home/mboot/...`). The test synth now has 48 parameters (the script case expects that number).

@@ -722,14 +722,29 @@ TEST_CASE("T-RUN-08: host automation: parameters listed, set on controller and p
     const auto values = inst.parameterValues();
     CHECK(values.size() == list.size());
 
-    // Cleared by a program, a state and unloading.
-    REQUIRE(inst.selectProgram(0, err));
+    // Cleared by a program, a state and unloading. A change still queued for
+    // the processor when a program or state comes is skipped: it would land
+    // after the new values otherwise (crosscheck #32, CC4).
+    REQUIRE(inst.automateParameter(1, 0.8, err));
+    REQUIRE(inst.selectProgram(0, err));  // Soft: gain 0.2
     CHECK(inst.hostParameters().empty());
+    inst.process(&on, 1, 1024, {}, l.data(), r.data());
+    CHECK(peak(l, 0, 1024) == Approx(0.2f).margin(0.01));
     REQUIRE(inst.automateParameter(1, 0.3, err));
     std::string comp, ctrl;
-    REQUIRE(fresh.getState(comp, ctrl, err));
+    REQUIRE(fresh.getState(comp, ctrl, err));  // gain 0.5
     REQUIRE(inst.setState(comp, ctrl, err));
     CHECK(inst.hostParameters().empty());
+    inst.process(&on, 1, 1024, {}, l.data(), r.data());
+    CHECK(peak(l, 0, 1024) == Approx(0.5f).margin(0.01));  // not the queued 0.3
+    REQUIRE(inst.automateParameter(1, 0.3, err));  // a change after the state still arrives
+    inst.process(&on, 1, 1024, {}, l.data(), r.data());
+    CHECK(peak(l, 0, 1024) == Approx(0.3f).margin(0.01));
+    REQUIRE(inst.automateParameter(1, 0.4, err));
+    REQUIRE(inst.setState(comp, ctrl, err));
+    inst.flushParameters();  // the flush skips it too
+    inst.process(&on, 1, 1024, {}, l.data(), r.data());
+    CHECK(peak(l, 0, 1024) == Approx(0.5f).margin(0.01));
     REQUIRE(inst.automateParameter(1, 0.3, err));
     inst.unload();
     CHECK(inst.hostParameters().empty());

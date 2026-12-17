@@ -47,6 +47,7 @@ User 2026-12-17: "yes fix CC1, CC2, CC3, CC6, CC7, CC8". CC4 and CC5 stay open; 
 | CC6 | `automateParameter` checks the queue's space before it sets the controller, and puts the old value back if the write still fails. |
 | CC7 | `parameterValues()` (IDs and values, no texts) for `tracks.N.params`; `tests/remote/run_remote.py` covers `params`, `param` by title, read back, a value over 1 and no `params` in the state. |
 | CC8 | README: a computer with the token can also change instrument parameters (`param`). |
+| CC4 | User 2026-12-17: "fix CC4 with a generation number". Each queued change carries `Impl::generation`; `setState` (also a preset) raises it before the plugin gets the state, `selectProgram` before its program change is queued; `process` and `flushParameters` skip older changes. A refused state drops them too (the controller may then show a value the processor did not get). Test: 0.8 queued, then program Soft → 0.2; 0.3 queued, then a state → 0.5, also through the flush; a change after the state arrives. |
 
 Tests: Linux ctest 291/291 (scratchpad build). Version stays 1.4.0 (not released yet).
 
