@@ -38,9 +38,12 @@
 - Each queued parameter change carries `Impl::generation`; `setState` (also a preset) raises it before the plugin gets the state, `selectProgram` before queueing its program change; `process` and `flushParameters` skip older changes. A refused state drops them too.
 - Test in T-RUN-08: fails without the fix (0.30 / 0.40 instead of 0.50). Linux ctest 291/291. Version stays 1.4.0 (unreleased). Spec v0.89.
 
+## Crosscheck #33
+- User: "keep CC5 as is, do the crosscheck". `Crosscheck-2026-12-17b.md`: CC1–CC5, all low. The one that matters: CC1 (the program's generation raise is not needed, the queue is in order, and it drops queued edits of other parameters); CC2 (raise only after an accepted state). Waiting for the user's choice.
+
 ## Handover (state at the end of 2026-12-17)
-- **Where it stopped:** P38 and the crosscheck #32 fixes (CC1–CC3, CC6–CC8) pushed; CI green (run 50043123181). CC4 (generation number) committed, not pushed. `./build` (Brisbane's binary) is `9a32060`.
-- **Next:** the Brisbane scripts as T-RUN-08 M; release 1.4.0 when the user wants it (crosscheck first). Open decision: CC5 (a refused host value fails the whole render: keep, or skip it with a line in the report?). The CHANGELOG has `## 1.4.0 — unreleased`.
+- **Where it stopped:** P38, crosscheck #32 fixes CC1–CC4, CC6–CC8 pushed; `./build` (Brisbane's binary) is `879a37d`. Crosscheck #33 written, fixes not chosen yet.
+- **Next:** the Brisbane scripts as T-RUN-08 M; release 1.4.0 when the user wants it (crosscheck first). Open decision: which crosscheck #33 findings to fix (`Crosscheck-2026-12-17b.md`). CC5 of #32 kept (user). The CHANGELOG has `## 1.4.0 — unreleased`.
 - **How to test:** scratch build `/tmp/claude-1000/s/535518444578/scratchpad/build` (Ninja Release); `DISPLAY=:77 ctest -j2` (start `Xvfb :77 -screen 0 1150x750x24 -noreset &` first if `xdpyinfo -display :77` fails); P38 alone: `minidaw_tests "[T-RUN-08]"`, `ctest -R 'script param|T-RUN-07' -V`.
 - **Files to read first:** `Crosscheck-2026-12-17.md`, `src/core/src/instrument.cpp` (`automateParameter`, `flushParameters`, `Impl::addParam`), `src/core/src/render.cpp`, `src/app/main.cpp` (`cmd == "param"`, `scriptState`), `tests/vst3_testsynth/testsynth.cpp` (hooks 8, 100–139).
 - **Gotchas:** `./build` is used by the Brisbane project (`../mini-daw/build/src/mini-daw`); rebuild it only when Brisbane is not running tests, with `-j2`. The project path is now `/home/mboot/share-local/...` (was `/net/192.168.122.1/home/mboot/...`). The test synth now has 48 parameters (the script case expects that number).
