@@ -59,9 +59,11 @@
 - User tagged `v1.4.0` (on `db4b806`). Release run 50118663646 all green; the job made the draft (Claude's token cannot see drafts: the user checks and publishes it).
 - `dist/` emptied and filled from run 50118663646: Linux .deb + program, Windows setup / exe / com; `dist/TESTS.txt` for 1.4.0 (param with the editor open, params on a JUCE plugin, Windows quick check).
 
+- User: "published, cleanup executed". Checked: 1.4.0 Latest with 6 files; releases 1.4.0 and 1.3.0 only (release 1.2.2 deleted, tag `v1.2.2` kept); no artifacts older than 14 days left.
+
 ## Handover (state at the end of 2026-12-17)
-- **Where it stopped:** P38, crosscheck #32 fixes CC1–CC4, CC6–CC8 pushed; `./build` (Brisbane's binary) is `d20e65d`. Crosscheck #34 and release 1.4.0 pushed; tag `v1.4.0`; release run 50118663646 green, draft made; `dist/` holds its builds.
-- **Next:** the user publishes the draft (6 files expected: tar.gz, dmg, setup.exe, zip, .deb, SHA256SUMS.txt); the user's tests in `dist/TESTS.txt`. No open decisions (CC5 of #32 kept, CC3 / CC5 of #33 accepted). The CHANGELOG has `## 1.4.0 — 2026-12-17`.
+- **Where it stopped:** P38, crosscheck #32 fixes CC1–CC4, CC6–CC8 pushed; `./build` (Brisbane's binary) is `d20e65d`. Crosscheck #34 and release 1.4.0 pushed; tag `v1.4.0`; release run 50118663646 green; **1.4.0 published** (6 files); release 1.2.2 and old artifacts removed by the user; `dist/` holds the 1.4.0 builds.
+- **Next:** the user's tests in `dist/TESTS.txt` (param with the editor open, params on a JUCE plugin, Windows quick check); record results in Tests.md. No open decisions (CC5 of #32 kept, CC3 / CC5 of #33 accepted). The CHANGELOG has `## 1.4.0 — 2026-12-17`.
 - **How to test:** scratch build `/tmp/claude-1000/s/535518444578/scratchpad/build` (Ninja Release); `DISPLAY=:77 ctest -j2` (start `Xvfb :77 -screen 0 1150x750x24 -noreset &` first if `xdpyinfo -display :77` fails); P38 alone: `minidaw_tests "[T-RUN-08]"`, `ctest -R 'script param|T-RUN-07' -V`.
 - **Files to read first:** `Crosscheck-2026-12-17.md`, `src/core/src/instrument.cpp` (`automateParameter`, `flushParameters`, `Impl::addParam`), `src/core/src/render.cpp`, `src/app/main.cpp` (`cmd == "param"`, `scriptState`), `tests/vst3_testsynth/testsynth.cpp` (hooks 8, 100–139).
 - **Gotchas:** `./build` is used by the Brisbane project (`../mini-daw/build/src/mini-daw`); rebuild it only when Brisbane is not running tests, with `-j2`. The project path is now `/home/mboot/share-local/...` (was `/net/192.168.122.1/home/mboot/...`). The test synth now has 48 parameters (the script case expects that number); its first Spare (ID 100) turns the right channel down.
