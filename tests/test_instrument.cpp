@@ -684,6 +684,44 @@ TEST_CASE("T-RUN-08: host automation: parameters listed, set on controller and p
         CHECK(err == "parameter 99: the instrument has no parameter 99");
     }
 
+    // More values than one block takes (32 per block): all of them before the
+    // first note, the Gain last in the list (crosscheck #32, CC1, CC2).
+    job.parameters.clear();
+    for (std::uint32_t id = 100; id < 140; ++id) job.parameters.push_back({id, 0.5});
+    job.parameters.push_back({1, 0.75});
+    {
+        job.out = dir.path() / "many.wav";
+        OfflineRenderer render;
+        REQUIRE(render.start(job, err));
+        while (!render.done()) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        REQUIRE(render.finish().ok);
+        WavData w;
+        REQUIRE(readWav(job.out, w, err));
+        float first = 0;
+        for (std::uint64_t f = 0; f < 512; ++f) first = std::max(first, std::fabs(w.samples[2 * f]));
+        CHECK(first == Approx(0.75f).margin(0.01));  // the first block already at the last value
+    }
+    // The same at the instrument: 40 changes queued, flushed, then the first block.
+    for (int k = 0; k < 39; ++k) REQUIRE(inst.automateParameter(1, 0.1, err));
+    REQUIRE(inst.automateParameter(1, 0.6, err));
+    inst.flushParameters();
+    inst.process(&on, 1, 1024, {}, l.data(), r.data());
+    CHECK(peak(l, 0, 1024) == Approx(0.6f).margin(0.01));
+    inst.process(nullptr, 0, 1024, {}, l.data(), r.data());  // nothing else waiting
+    CHECK(peak(l, 0, 1024) == Approx(0.6f).margin(0.01));
+
+    // The plugin reports an edit: of the host's own value (an echo) it is kept;
+    // of another value it replaces the host's (CC3).
+    REQUIRE(inst.automateParameter(1, 0.75, err));
+    inst.controller()->setParamNormalized(8, 0.75);  // the test synth's echo hook
+    CHECK(inst.hostParameters() == std::vector<Vst3Instrument::ParameterValue>{{1, 0.75}});
+    inst.controller()->setParamNormalized(8, 0.4);
+    CHECK(inst.hostParameters().empty());
+
+    // Values only, for every frame (CC7).
+    const auto values = inst.parameterValues();
+    CHECK(values.size() == list.size());
+
     // Cleared by a program, a state and unloading.
     REQUIRE(inst.selectProgram(0, err));
     CHECK(inst.hostParameters().empty());

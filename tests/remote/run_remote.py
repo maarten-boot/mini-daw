@@ -124,6 +124,18 @@ def main():
         status, body = c.run("state")
         check(body.get("ok") and body.get("state", {}).get("tracks", {}).get("2", {}).get("loaded") is True,
               "state: the instrument is loaded")
+        # Plugin parameters (P38, T-RUN-08; crosscheck #32 CC7).
+        status, body = c.run("params last")
+        gain = [p for p in body.get("params", []) if p.get("id") == 1]
+        check(body.get("ok") and len(gain) == 1 and gain[0].get("title") == "Gain" and gain[0].get("value") == 0.5,
+              "params: the list in the answer")
+        status, body = c.run('param last "GAIN" 0.3')
+        check(body.get("ok") and body.get("note", "").startswith('"Gain" (1) = 0.3'), "param by title, any case")
+        status, body = c.run("expect tracks.2.params.1 == 0.3")
+        check(body.get("ok"), "param read back")
+        status, body = c.run("param last 1 1.5")
+        check(status in (200, 400) and body.get("ok") is not True, "param: a value over 1 refused")
+        check("params" not in c.state().get("tracks", {}).get("2", {}), "the state holds no params")
 
         # One command at a time; the state can be read meanwhile.
         result = {}

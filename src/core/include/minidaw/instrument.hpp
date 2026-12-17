@@ -121,7 +121,7 @@ public:
     bool automateParameter(std::uint32_t id, double normalized, std::string& error);
     // What automateParameter set since the plugin was loaded, by ID; cleared by
     // setState (also a preset), selectProgram and unload, and per ID by an edit
-    // in the plugin's own controller. An offline render of this instrument
+    // in the plugin's own controller with another value. An offline render of this instrument
     // gives these to its second instance after the saved state (RenderJob).
     struct ParameterValue {
         std::uint32_t id = 0;
@@ -129,6 +129,13 @@ public:
         bool operator==(const ParameterValue&) const = default;
     };
     std::vector<ParameterValue> hostParameters() const;
+    // Every parameter's ID and value only (no texts): cheap enough for every frame. GUI thread.
+    std::vector<ParameterValue> parameterValues() const;
+    // Render thread (like process, never at the same time): gives the processor
+    // every queued parameter change now, with process calls of no samples (VST3's
+    // parameter flush), so a render's first block already has all host values
+    // (crosscheck #32, CC1).
+    void flushParameters();
     // GUI thread, every frame: passes parameter changes from the processor to
     // the controller (so an editor shows them).
     void idle();
@@ -154,7 +161,7 @@ private:
     friend class InstrumentEditor;
     friend class ComponentHandlerImpl;
     bool queueParameter(std::uint32_t id, double normalized, bool fromController);
-    void forgetHostParameter(std::uint32_t id);
+    void forgetHostParameter(std::uint32_t id, double value);
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };

@@ -34,3 +34,19 @@ Tests: Linux ctest 291/291 at `daa410a`; remote `params` / `param` by hand. CI h
 | CC9 | low | Plan PX row: crosscheck #32 not listed. | Add it. |
 
 Checked and not taken over: `kCanAutomate` not required (the Spec only refuses read-only; hidden and program parameters are allowed on purpose); a program-change parameter set with `param` does not clear the other host values (it is one value like any other); titles match in any case for ASCII letters only (as `instrument` does).
+
+## Actions
+
+User 2026-12-17: "yes fix CC1, CC2, CC3, CC6, CC7, CC8". CC4 and CC5 stay open; CC9 was done with this file.
+
+| # | Done |
+|---|------|
+| CC1 | `Vst3Instrument::flushParameters()`: process calls with no samples (VST3's parameter flush) until the queue is empty; `OfflineRenderer::run` calls it before the first block. Test: a render with 41 values (40 "Spare" parameters added to the test synth, Gain last) has the Gain in its first block; it fails without the flush (0.50 instead of 0.75); 40 changes queued and flushed at the instrument. |
+| CC2 | The flush takes at most 32 changes per call (below the 64 queues); the queue code moved into `Impl::addParam`, shared by `process` and the flush. |
+| CC3 | `performEdit` drops the host's value only when the edit's value differs by more than 1e-6. Test synth hook "Echo test" (ID 8) reports an edit of Gain: the same value keeps it, another drops it. |
+| CC6 | `automateParameter` checks the queue's space before it sets the controller, and puts the old value back if the write still fails. |
+| CC7 | `parameterValues()` (IDs and values, no texts) for `tracks.N.params`; `tests/remote/run_remote.py` covers `params`, `param` by title, read back, a value over 1 and no `params` in the state. |
+| CC8 | README: a computer with the token can also change instrument parameters (`param`). |
+
+Tests: Linux ctest 291/291 (scratchpad build). Version stays 1.4.0 (not released yet).
+

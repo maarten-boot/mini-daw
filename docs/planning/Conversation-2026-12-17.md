@@ -23,9 +23,15 @@
 ## Crosscheck #32
 - User: "do the crosscheck". `Crosscheck-2026-12-17.md`: CC1–CC9, none high. The two that matter: CC1 (a render applies at most 32 host values per 512-frame block, so with more than 32 values the first notes miss some) and CC3 (a plugin's late `performEdit` echo can drop a host value from the render). Waiting for the user's choice of which to fix.
 
+## Crosscheck #32 fixes
+- User: "yes fix CC1, CC2, CC3, CC6, CC7, CC8".
+- CC1/CC2: `flushParameters()` (VST3 parameter flush, at most 32 changes per process call) before a render's first block; CC3: an echo of the host's value keeps it; CC6: queue space checked before the controller changes; CC7: values without texts for `tracks.N.params`, remote test covers `params` / `param`; CC8: README.
+- Test synth: hook "Echo test" (ID 8) and 40 hidden "Spare" parameters (IDs 100–139, one title, also the ambiguous-title case of the script).
+- Linux ctest 291/291; the new render test fails without the flush. Version stays 1.4.0. `./build` not rebuilt (Brisbane's ASan run).
+
 ## Handover (state at the end of 2026-12-17)
-- **Where it stopped:** P38 written and committed (`daa410a`, version 1.4.0, not pushed by the time of writing); crosscheck #32 written, its fixes not started.
-- **Next:** the user picks CC1–CC9 to fix (suggested: CC1 + CC2 together, CC3, CC6, CC7, CC8; CC4 and CC5 can wait). Then push, check CI (Windows MSVC, macOS, Linux), and the Brisbane scripts as T-RUN-08 M. The CHANGELOG has `## 1.4.0 — unreleased`.
-- **How to test:** scratch build `/tmp/claude-1000/s/546795398803/scratchpad/build` (Ninja Release); `DISPLAY=:77 ctest -j2` (start `Xvfb :77 -screen 0 1150x750x24 -noreset &` first if `xdpyinfo -display :77` fails); P38 alone: `minidaw_tests "[T-RUN-08]"` and `ctest -R 'script param' -V` (prints the peak ratio).
-- **Files to read first:** `Crosscheck-2026-12-17.md`, `src/core/src/instrument.cpp` (`automateParameter`, `process`: the `pc[32]` read), `src/core/src/render.cpp` (`start`), `src/app/main.cpp` (`cmd == "param"`, `scriptState`).
-- **Gotchas:** `./build` is used by the Brisbane project (`../mini-daw/build/src/mini-daw`); rebuild it only when Brisbane is not running tests, with `-j2`. The project path is now `/home/mboot/share-local/...` (was `/net/192.168.122.1/home/mboot/...`).
+- **Where it stopped:** P38 and the crosscheck #32 fixes (CC1–CC3, CC6–CC8) committed, not pushed. `./build` (Brisbane's binary) is still `daa410a`, without these fixes.
+- **Next:** push; CI (Windows MSVC, macOS, Linux); rebuild `./build` with `-j2` once Brisbane's ASan run is over (ask Brisbane first); the Brisbane scripts as T-RUN-08 M. Open decisions: CC4 (stale queued change after a state / program: fix with a generation number?) and CC5 (a refused host value fails the whole render: keep, or skip it with a line in the report?). The CHANGELOG has `## 1.4.0 — unreleased`.
+- **How to test:** scratch build `/tmp/claude-1000/s/546795398803/scratchpad/build` (Ninja Release); `DISPLAY=:77 ctest -j2` (start `Xvfb :77 -screen 0 1150x750x24 -noreset &` first if `xdpyinfo -display :77` fails); P38 alone: `minidaw_tests "[T-RUN-08]"`, `ctest -R 'script param|T-RUN-07' -V`.
+- **Files to read first:** `Crosscheck-2026-12-17.md`, `src/core/src/instrument.cpp` (`automateParameter`, `flushParameters`, `Impl::addParam`), `src/core/src/render.cpp`, `src/app/main.cpp` (`cmd == "param"`, `scriptState`), `tests/vst3_testsynth/testsynth.cpp` (hooks 8, 100–139).
+- **Gotchas:** `./build` is used by the Brisbane project (`../mini-daw/build/src/mini-daw`); rebuild it only when Brisbane is not running tests, with `-j2`. The project path is now `/home/mboot/share-local/...` (was `/net/192.168.122.1/home/mboot/...`). The test synth now has 48 parameters (the script case expects that number).

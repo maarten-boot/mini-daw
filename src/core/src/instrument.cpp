@@ -71,7 +71,7 @@ public:
     tresult PLUGIN_API performEdit(ParamID id, ParamValue value) override
     {
         owner_->queueParameter(id, value, /*fromController=*/true);
-        owner_->forgetHostParameter(id);  // the plugin's own edit replaces the host's value (P38)
+        owner_->forgetHostParameter(id, value);  // the plugin's own edit replaces the host's value (P38)
         return kResultOk;
     }
     tresult PLUGIN_API endEdit(ParamID) override { return kResultOk; }
@@ -123,6 +123,35 @@ struct Vst3Instrument::Impl {
     std::mutex setParamMutex;                  // several host threads may call setParameter; guards hostParams
     std::map<ParamID, ParamValue> hostParams;  // set by automateParameter (P38)
     InstrumentEditor* editor = nullptr;        // the open editor, if any (GUI thread)
+    // Audio / render thread: a parameter change into this block's queues (no allocation).
+    void addParam(ParamID id, int32 offset, ParamValue value, bool echo)
+    {
+        int32 index = 0;
+        // Never more queues than made at load, never more points than reserved.
+        bool known = false;
+        for (int32 i = 0; i < paramsIn.getParameterCount(); ++i) {
+            if (paramsIn.getParameterData(i)->getParameterId() == id) known = true;
+        }
+        if (!known && paramsIn.getParameterCount() >= kMaxParams) return;
+        IParamValueQueue* q = paramsIn.addParameterData(id, index);
+        if (!q) return;
+        if (q->getPointCount() < kMaxPoints) {
+            q->addPoint(offset, value, index);
+        } else {
+            // Full: the latest value replaces the last point's value, at that
+            // point's offset (the SDK replaces a point with the same offset:
+            // no allocation), so the processor ends at the newest value
+            // (crosscheck #9, Q4).
+            int32 lastOffset = 0;
+            ParamValue lastValue = 0;
+            q->getPoint(q->getPointCount() - 1, lastOffset, lastValue);
+            q->addPoint(lastOffset, value, index);
+        }
+        if (echo) {
+            ParamChange c{id, value, false};
+            toController.write(&c, 1);
+        }
+    }
 };
 
 Vst3Instrument::Vst3Instrument() : impl_(std::make_unique<Impl>()) {}
@@ -572,17 +601,23 @@ bool Vst3Instrument::automateParameter(std::uint32_t id, double normalized, std:
         error = "parameter " + std::to_string(id) + " \"" + p.title + "\" is read-only";
         return false;
     }
+    const std::string full = "too many parameter changes are waiting for the instrument (is the audio running?)";
     {
         std::lock_guard<std::mutex> lock(m.setParamMutex);
         if (m.hostParams.count(id) == 0 && m.hostParams.size() >= kMaxHostParameters) {
             error = "at most " + std::to_string(kMaxHostParameters) + " parameters can be set this way";
             return false;
         }
+        if (m.toProcessor.writeSpace() == 0) {  // checked before the controller changes (CC6)
+            error = full;
+            return false;
+        }
     }
     detail::NoErrorDialogs noDialogs;
     c->setParamNormalized(id, normalized);  // the controller (and an open editor) follows
     if (!queueParameter(id, normalized, false)) {  // the processor, at its next block
-        error = "too many parameter changes are waiting for the instrument (is the audio running?)";
+        c->setParamNormalized(id, p.value);  // filled meanwhile by another thread: back as it was
+        error = full;
         return false;
     }
     std::lock_guard<std::mutex> lock(m.setParamMutex);
@@ -599,10 +634,57 @@ std::vector<Vst3Instrument::ParameterValue> Vst3Instrument::hostParameters() con
     return out;
 }
 
-void Vst3Instrument::forgetHostParameter(std::uint32_t id)
+void Vst3Instrument::forgetHostParameter(std::uint32_t id, double value)
 {
     std::lock_guard<std::mutex> lock(impl_->setParamMutex);
-    impl_->hostParams.erase(id);
+    // An echo of the host's own value (some plugins report it back, also later
+    // from a timer) keeps it; only another value is the plugin's own edit (crosscheck #32, CC3).
+    const auto it = impl_->hostParams.find(id);
+    if (it != impl_->hostParams.end() && std::fabs(it->second - value) > 1e-6) impl_->hostParams.erase(it);
+}
+
+std::vector<Vst3Instrument::ParameterValue> Vst3Instrument::parameterValues() const
+{
+    std::vector<ParameterValue> out;
+    IEditController* c = impl_->controller.get();
+    if (!impl_->active || c == nullptr) return out;
+    detail::NoErrorDialogs noDialogs;
+    const int32 n = c->getParameterCount();
+    out.reserve(n > 0 ? static_cast<std::size_t>(n) : 0);
+    for (int32 i = 0; i < n; ++i) {
+        ParameterInfo pi{};
+        if (c->getParameterInfo(i, pi) == kResultOk) out.push_back({pi.id, c->getParamNormalized(pi.id)});
+    }
+    return out;
+}
+
+void Vst3Instrument::flushParameters()
+{
+    Impl& m = *impl_;
+    if (!m.active) return;
+    // VST3's parameter flush: process calls with no samples. At most 32 changes
+    // per call, so never more than the 64 queues made at load (CC2); the ring
+    // holds 1024, so at most 33 calls (crosscheck #32, CC1).
+    for (int round = 0; round < 40; ++round) {
+        ParamChange pc[32];
+        const std::size_t got = m.toProcessor.read(pc, 32);
+        if (got == 0) return;
+        m.events.clear();
+        m.paramsIn.clearQueue();
+        m.paramsOut.clearQueue();
+        for (std::size_t i = 0; i < got; ++i) m.addParam(pc[i].id, 0, pc[i].value, !pc[i].fromController);
+        m.data.numSamples = 0;
+        m.processor->process(m.data);
+        for (int32 i = 0; i < m.paramsOut.getParameterCount(); ++i) {
+            IParamValueQueue* q = m.paramsOut.getParameterData(i);
+            int32 off = 0;
+            ParamValue v = 0;
+            if (q && q->getPointCount() > 0 && q->getPoint(q->getPointCount() - 1, off, v) == kResultOk) {
+                ParamChange c{q->getParameterId(), v};
+                m.toController.write(&c, 1);
+            }
+        }
+    }
 }
 
 bool Vst3Instrument::savePreset(const std::filesystem::path& file, std::string& error) const
@@ -683,32 +765,8 @@ void Vst3Instrument::process(const InstrumentMidi* events, std::size_t count, st
     }
     // `echo`: also tell the controller (so the editor shows a change that did
     // not come from it, e.g. a MIDI controller).
-    auto addParam = [&](ParamID id, int32 offset, ParamValue value, bool echo) {
-        int32 index = 0;
-        // Never more queues than made at load, never more points than reserved.
-        bool known = false;
-        for (int32 i = 0; i < m.paramsIn.getParameterCount(); ++i) {
-            if (m.paramsIn.getParameterData(i)->getParameterId() == id) known = true;
-        }
-        if (!known && m.paramsIn.getParameterCount() >= kMaxParams) return;
-        IParamValueQueue* q = m.paramsIn.addParameterData(id, index);
-        if (!q) return;
-        if (q->getPointCount() < kMaxPoints) {
-            q->addPoint(offset, value, index);
-        } else {
-            // Full: the latest value replaces the last point's value, at that
-            // point's offset (the SDK replaces a point with the same offset:
-            // no allocation), so the processor ends at the newest value
-            // (crosscheck #9, Q4).
-            int32 lastOffset = 0;
-            ParamValue lastValue = 0;
-            q->getPoint(q->getPointCount() - 1, lastOffset, lastValue);
-            q->addPoint(lastOffset, value, index);
-        }
-        if (echo) {
-            ParamChange c{id, value, false};
-            m.toController.write(&c, 1);
-        }
+    auto addParam = [&m](ParamID id, int32 offset, ParamValue value, bool echo) {
+        m.addParam(id, offset, value, echo);
     };
 
     std::size_t next = 0;

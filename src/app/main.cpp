@@ -6450,7 +6450,7 @@ std::string scriptReportHeader(const std::filesystem::path& script, const std::f
 nlohmann::json instrumentParamValues(const minidaw::Vst3Instrument& inst)
 {
     nlohmann::json out = nlohmann::json::object();
-    for (const auto& p : inst.parameters()) out[std::to_string(p.id)] = p.value;
+    for (const auto& p : inst.parameterValues()) out[std::to_string(p.id)] = p.value;  // no texts: every frame (CC7)
     return out;
 }
 

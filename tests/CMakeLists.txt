@@ -218,11 +218,12 @@ if(UNIX AND NOT APPLE AND TARGET minidaw)
     minidaw_script_test(loglines 0 IN "Track 1 \"MIDI 1\" added" "Track 1 \"MIDI 1\" removed"
         "Track 2 \"MIDI 1 sound\" is now a normal audio track" "Result: 7 command(s), 0 failed"
         NOT_IN "output (no MIDI output)")
-    minidaw_script_test(param 1 ID T-RUN-08 IN "7 parameter(s) of mini-daw Test Synth" "param 1  \"Gain\"  0.5  \"0.5000\""
+    minidaw_script_test(param 1 ID T-RUN-08 IN "48 parameter(s) of mini-daw Test Synth" "param 1  \"Gain\"  0.5  \"0.5000\""
         "param 2  \"Editor scale\"  0  \"0.0000\"  read-only hidden"
         "\"Gain\" (1) = 0.25" "parameter 1 \"Gain\" set to 0.25 (host automation)" "\"Gain\" (1) = 0.75"
         "has no parameter \"1\"" "parameter 2 \"Editor scale\" is read-only" "the instrument has no parameter 99"
-        "track 2 is not a MIDI track" "there is no track 7" "Result: 17 command(s), 5 failed")
+        "track 2 is not a MIDI track" "there is no track 7"
+        "more than one parameter is called \"spare\": use its ID (100, 101," "Result: 18 command(s), 6 failed")
 endif()
 
 # Licence checks (T-LIC-02, T-LIC-03). Needs Python 3; skipped if not found.

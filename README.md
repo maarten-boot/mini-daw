@@ -161,7 +161,7 @@ Who may send commands:
 - **Other computers** may only send them from the networks in `[remote] allow`, for example `allow = 192.168.1.0/24`. They must also send the token with `-H "Authorization: Bearer <token>"`. mini-daw makes the token the first time and writes it into the config file (on Linux the file is then readable by you only).
 - **Web pages** cannot use it. Requests with an `Origin` header are refused, the address has to be a number or `localhost`, and commands have to be sent as JSON.
 - **`export`** (it can replace a file), **`import`** (it makes a project in any folder) and network paths (`\\server\share`, `//server/…`) are only accepted from this computer. `stay` and `stop-on-failure` are for script files only.
-- **What a computer with the token can still do:** open any project on this computer (mini-daw then saves into it), record from your inputs (`arm`, `record`), load instruments, and everything else the window does with the open project. Its answers also tell whether a folder exists. Give the token only to computers you would let use mini-daw yourself.
+- **What a computer with the token can still do:** open any project on this computer (mini-daw then saves into it), record from your inputs (`arm`, `record`), load instruments and change their parameters (`param`), and everything else the window does with the open project. Its answers also tell whether a folder exists. Give the token only to computers you would let use mini-daw yourself.
 
 This is plain HTTP: the token and everything else go over the network unencrypted, so only allow a network you trust. Windows asks once whether mini-daw may use the network when `allow` is set. Remote control is off while a script file runs.
 

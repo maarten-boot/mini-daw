@@ -91,6 +91,9 @@ constexpr ParamID kRestartRequest = 4;  // hidden test hook (see above)
 constexpr ParamID kEditorTicks = 5;     // read-only, hidden: the editor's timer calls / 1000 (P24)
 constexpr ParamID kEditorReads = 6;     // read-only, hidden: the editor's pipe reads / 1000 (P24)
 constexpr ParamID kEditorTestMode = 7;  // hidden test hook (see above)
+constexpr ParamID kEchoTest = 8;        // hidden test hook: the controller reports an edit of Gain to this value (P38, CC3)
+constexpr ParamID kSpareFirst = 100;    // 40 hidden "Spare" parameters, all with one title (P38, CC1)
+constexpr int kSpareCount = 40;
 constexpr ProgramListID kFactoryList = 1;
 constexpr double kProgramGain[] = {0.2, 0.5, 0.9};  // Soft, Medium, Loud
 constexpr int32 kProgramCount = 3;
@@ -611,12 +614,23 @@ public:
         parameters.addParameter(STR16("Editor reads"), nullptr, 0, 0.0,
                                 ParameterInfo::kIsReadOnly | ParameterInfo::kIsHidden, kEditorReads);
         parameters.addParameter(STR16("Editor test mode"), nullptr, 0, 0.0, ParameterInfo::kIsHidden, kEditorTestMode);
+        parameters.addParameter(STR16("Echo test"), nullptr, 0, 0.0, ParameterInfo::kIsHidden, kEchoTest);
+        for (int i = 0; i < kSpareCount; ++i) {
+            parameters.addParameter(STR16("Spare"), nullptr, 0, 0.0, ParameterInfo::kCanAutomate | ParameterInfo::kIsHidden,
+                                    kSpareFirst + static_cast<ParamID>(i));
+        }
         return kResultOk;
     }
     tresult PLUGIN_API setParamNormalized(ParamID tag, ParamValue value) override
     {
         if (tag == kRestartRequest && value > 0.0 && componentHandler) {
             componentHandler->restartComponent(value > 0.5 ? (kIoChanged | kLatencyChanged) : kParamValuesChanged);
+            return kResultOk;
+        }
+        if (tag == kEchoTest && componentHandler) {  // as a plugin that reports an edit by itself
+            componentHandler->beginEdit(kGain);
+            componentHandler->performEdit(kGain, value);
+            componentHandler->endEdit(kGain);
             return kResultOk;
         }
         if (tag == kProgram) EditControllerEx1::setParamNormalized(kGain, programGain(value));

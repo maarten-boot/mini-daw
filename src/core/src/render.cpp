@@ -75,6 +75,7 @@ void OfflineRenderer::run()
         ev.reserve(kMaxRenderEvents);
         std::size_t next = 0;
         std::uint64_t pos = 0, quiet = 0;
+        instrument_.flushParameters();  // every host value before the first note (CC1)
         bool ok = true;
         while (ok) {
             if (cancel_.load()) {
