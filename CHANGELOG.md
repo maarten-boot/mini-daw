@@ -2,7 +2,7 @@
 
 Every release of mini-daw, newest first. A release's section here becomes its notes on GitHub (`tools/release_notes.py`; the release job refuses a tag without one), so links in it are full URLs. Before 1.0.0 there were no releases: the builds were numbered `0.<step>.<round>` after the steps in `docs/planning/Plan.md`. From 1.0.0 on: `1.<minor>.<patch>`, the minor number raised by a step that adds something, the patch number by fixes.
 
-## 1.4.0 — unreleased
+## 1.4.0 — 2026-12-17
 
 - **Plugin parameters from scripts and remote control.** `param <track> <ID or "title"> <value 0..1>` sets a parameter of a track's instrument as automation: the plugin hears it in its next block, and Export audio and Render hear it too. `params <track>` lists the parameters (ID, title, value) in the report, and `expect tracks.<track>.params.<ID> == 0.25` reads one back. See [Command line](https://github.com/maarten-boot/mini-daw#command-line) in the README.
 

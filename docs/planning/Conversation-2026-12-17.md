@@ -48,9 +48,15 @@
 ## Brisbane result (T-RUN-08 M)
 - Message from the Brisbane session: `param` / `params` work with `879a37d`; `minidaw-vst3.sh` sets every parameter through `param` and checks the render changes: 39/39 instruments pass; Minimoog identical to a state edit; a BitOne bug (host values before its first block ignored) fixed on Brisbane's side; nothing for mini-daw to fix. JUCE plugins list 2048+ "MIDI CC ch|cc" proxy parameters (Brisbane skips them by name). Recorded in Tests.md as T-RUN-08 M pass.
 
+## Release 1.4.0 prepared
+- User: "pushed now" (CI run 50077896377 on `d20e65d`), then "prepare release 1.4.0".
+- Crosscheck #34 first (rule: crosscheck before a release; `Crosscheck-2026-12-17c.md`): one low finding, README did not say when `param` values are dropped, the 512 limit, what a project keeps, long `params` lists (JUCE "MIDI CC"); fixed with a paragraph.
+- CHANGELOG `## 1.4.0 — 2026-12-17`, README status 1.4.0 and steps P2–P38, Spec v0.91, Plan. `tools/release_notes.py v1.4.0` builds the notes.
+- Release steps (Plan P33): commit, push, CI green; `git tag v1.4.0 && git push origin v1.4.0`; check the draft and publish; `dist/` from that run.
+
 ## Handover (state at the end of 2026-12-17)
-- **Where it stopped:** P38, crosscheck #32 fixes CC1–CC4, CC6–CC8 pushed; `./build` (Brisbane's binary) is `879a37d`. Crosscheck #33 fixes (CC1, CC2, CC4) committed, not pushed.
-- **Next:** push, CI, rebuild `./build` for Brisbane; release 1.4.0 when the user wants it (crosscheck first). No open decisions (CC5 of #32 kept, CC3 / CC5 of #33 accepted). The CHANGELOG has `## 1.4.0 — unreleased`.
+- **Where it stopped:** P38, crosscheck #32 fixes CC1–CC4, CC6–CC8 pushed; `./build` (Brisbane's binary) is `d20e65d`. Crosscheck #33 fixes pushed; crosscheck #34 and release 1.4.0 prepared, committed, not pushed.
+- **Next:** push; CI green; the user tags `v1.4.0`; check the draft release, publish; `dist/` from the release run. No open decisions (CC5 of #32 kept, CC3 / CC5 of #33 accepted). The CHANGELOG has `## 1.4.0 — 2026-12-17`.
 - **How to test:** scratch build `/tmp/claude-1000/s/535518444578/scratchpad/build` (Ninja Release); `DISPLAY=:77 ctest -j2` (start `Xvfb :77 -screen 0 1150x750x24 -noreset &` first if `xdpyinfo -display :77` fails); P38 alone: `minidaw_tests "[T-RUN-08]"`, `ctest -R 'script param|T-RUN-07' -V`.
 - **Files to read first:** `Crosscheck-2026-12-17.md`, `src/core/src/instrument.cpp` (`automateParameter`, `flushParameters`, `Impl::addParam`), `src/core/src/render.cpp`, `src/app/main.cpp` (`cmd == "param"`, `scriptState`), `tests/vst3_testsynth/testsynth.cpp` (hooks 8, 100–139).
 - **Gotchas:** `./build` is used by the Brisbane project (`../mini-daw/build/src/mini-daw`); rebuild it only when Brisbane is not running tests, with `-j2`. The project path is now `/home/mboot/share-local/...` (was `/net/192.168.122.1/home/mboot/...`). The test synth now has 48 parameters (the script case expects that number); its first Spare (ID 100) turns the right channel down.

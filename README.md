@@ -8,14 +8,15 @@ A small program to record MIDI and audio input on several tracks at once, with m
 
 ## Status
 
-- **Version 1.3.0** (2026-12-11). What is in each release: [CHANGELOG.md](CHANGELOG.md).
+- **Version 1.4.0** (2026-12-17). What is in each release: [CHANGELOG.md](CHANGELOG.md).
   - 1.0.0: the first release, for Windows and Linux.
   - 1.1.0: macOS as a preview.
   - 1.2.0: the Connections tab and colours per tab.
   - 1.2.2: Connections first also after an update.
   - 1.3.0: a package for Debian 13 and Ubuntu 24.04 or newer (`.deb`).
+  - 1.4.0: plugin parameters from scripts and remote control (`param`, `params`).
 - The version is shown at the right of the menu bar and in Help → About, with the commit and CI run of the build.
-- Built in steps P2–P37a, PL1, PL2: see `docs/planning/` for the Spec, Plan and test cases.
+- Built in steps P2–P38, PL1, PL2: see `docs/planning/` for the Spec, Plan and test cases.
 
 ## What it does
 
@@ -138,6 +139,8 @@ params 1                        # writes ID, title and value of every parameter 
 param 1 "Cutoff" 0.25           # or: param 1 1234 0.25
 expect tracks.1.params.1234 == 0.25
 ```
+
+Values set this way stay until a preset, a program or a saved state is loaded into the instrument, or the parameter is changed in the plugin's own window (at most 512 parameters per instrument). A project keeps only what the plugin saves in its own state. Some plugins list thousands of parameters (JUCE plugins add "MIDI CC" ones), so `params` can write a long report.
 
 The report lists each line as `ok` or `FAIL`, with the log lines it caused. The exit code is 0 when every line worked, 1 otherwise, 2 for a script with mistakes (nothing is run), 3 if mini-daw is already running with that config (use `--config` with another folder). Examples are in `tests/scripts/`.
 
