@@ -53,6 +53,11 @@ const std::vector<ScriptCommand>& scriptCommands()
         {"remove-track", 1, 1, "remove-track <track>", "Removes a track (like its X button)."},
         {"instrument", 2, 2, "instrument <track> <name or class ID>",
          "Chooses an instrument for a MIDI track (as in its Output list) and waits until it is loaded."},
+        {"param", 3, 3, "param <track> <ID or \"title\"> <0..1>",
+         "Sets a parameter of the track's instrument as host automation (the plugin hears it in its next block, "
+         "also in Export audio and Render); read it back with expect tracks.<track>.params.<ID>."},
+        {"params", 1, 1, "params <track>",
+         "Writes the parameters of the track's instrument into the report: ID, title, value 0..1, the plugin's text."},
         {"output", 2, 2, "output <track> <MIDI output>|none", "Sends a MIDI track to a MIDI output, or nowhere."},
         {"arm", 2, 2, "arm <track> on|off", "Ticks or clears a track's Arm."},
         {"edit", 1, 1, "edit <track>", "Opens the instrument's own window (Edit)."},
@@ -185,6 +190,10 @@ ScriptParse parseScript(std::string_view text)
             out.errors.push_back(where + "use: add-track midi|audio");
             continue;
         }
+        if (w[0] == "param" && !parseScriptUnit(w[3])) {  // P38
+            out.errors.push_back(where + "\"" + w[3] + "\" is not a value from 0 to 1");
+            continue;
+        }
         if ((w[0] == "arm" || w[0] == "stop-on-failure") && w.back() != "on" && w.back() != "off") {
             out.errors.push_back(where + "use: " + std::string(cmd->usage));
             continue;
@@ -193,6 +202,43 @@ ScriptParse parseScript(std::string_view text)
         if (end == text.size()) break;
     }
     return out;
+}
+
+std::optional<double> parseScriptUnit(std::string_view text)
+{
+    const auto v = parseDouble(text);
+    if (!v || !(*v >= 0.0 && *v <= 1.0)) return std::nullopt;
+    return v;
+}
+
+std::optional<std::uint32_t> parseParameterId(std::string_view word, bool quoted)
+{
+    if (quoted || word.empty() || word.size() > 10) return std::nullopt;
+    std::uint64_t n = 0;
+    for (const char c : word) {
+        if (c < '0' || c > '9') return std::nullopt;
+        n = n * 10 + static_cast<std::uint64_t>(c - '0');
+    }
+    if (n > 0xFFFFFFFFull) return std::nullopt;
+    return static_cast<std::uint32_t>(n);
+}
+
+std::optional<int> paramsPathTrack(std::string_view path)
+{
+    constexpr std::string_view head = "tracks.";
+    if (path.substr(0, head.size()) != head) return std::nullopt;
+    path.remove_prefix(head.size());
+    const std::size_t dot = path.find('.');
+    if (dot == std::string_view::npos || dot == 0 || dot > 6) return std::nullopt;
+    const std::string_view rest = path.substr(dot + 1);
+    if (rest != "params" && rest.substr(0, 7) != "params.") return std::nullopt;
+    int n = 0;
+    for (const char c : path.substr(0, dot)) {
+        if (c < '0' || c > '9') return std::nullopt;
+        n = n * 10 + (c - '0');
+    }
+    if (n <= 0) return std::nullopt;
+    return n;
 }
 
 std::optional<nlohmann::json> stateValue(const nlohmann::json& state, std::string_view path)

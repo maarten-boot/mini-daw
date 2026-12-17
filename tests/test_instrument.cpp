@@ -594,6 +594,112 @@ TEST_CASE("T-VST-29: a MIDI take is rendered through its instrument, with its se
 }
 
 
+TEST_CASE("T-RUN-08: host automation: parameters listed, set on controller and processor, given to a render",
+          "[vst][T-RUN-08]")
+{
+    test::TempDir dir;
+    std::string err;
+    Vst3Instrument inst;
+    REQUIRE(inst.load(MINIDAW_TEST_VST3, testSynthClass(), 48000, err));
+    const auto list = inst.parameters();
+    auto find = [&](std::uint32_t id) {
+        for (const auto& p : list) {
+            if (p.id == id) return p;
+        }
+        FAIL("no parameter " << id);
+        return Vst3Instrument::Parameter{};
+    };
+    const auto gain = find(1);
+    CHECK(gain.title == "Gain");
+    CHECK(gain.value == Approx(0.5));
+    CHECK(gain.defaultValue == Approx(0.5));
+    CHECK(gain.automatable);
+    CHECK_FALSE(gain.readOnly);
+    CHECK(gain.steps == 0);
+    const auto scale = find(2);
+    CHECK(scale.title == "Editor scale");
+    CHECK(scale.readOnly);
+    CHECK(scale.hidden);
+    const auto program = find(3);
+    CHECK(program.programChange);
+    CHECK(program.steps == 2);
+    Vst3Instrument::Parameter one;
+    REQUIRE(inst.parameter(1, one));
+    CHECK(one.title == "Gain");
+    CHECK_FALSE(inst.parameter(99, one));
+    CHECK(inst.hostParameters().empty());
+
+    // Set: the controller has it at once, the processor in its next block.
+    REQUIRE(inst.automateParameter(1, 0.25, err));
+    REQUIRE(inst.parameter(1, one));
+    CHECK(one.value == Approx(0.25));
+    std::vector<float> l(1024), r(1024);
+    const InstrumentMidi on = msg(0, 0x90, 69, 127);
+    inst.process(&on, 1, 1024, {}, l.data(), r.data());
+    CHECK(peak(l, 0, 1024) == Approx(0.25f).margin(0.01));
+    CHECK(inst.hostParameters() == std::vector<Vst3Instrument::ParameterValue>{{1, 0.25}});
+    REQUIRE(inst.automateParameter(1, 0.75, err));  // the same ID again: one entry, the latest value
+    CHECK(inst.hostParameters() == std::vector<Vst3Instrument::ParameterValue>{{1, 0.75}});
+
+    // Refused, nothing changed.
+    CHECK_FALSE(inst.automateParameter(99, 0.5, err));
+    CHECK(err == "the instrument has no parameter 99");
+    CHECK_FALSE(inst.automateParameter(2, 0.5, err));
+    CHECK(err == "parameter 2 \"Editor scale\" is read-only");
+    CHECK_FALSE(inst.automateParameter(1, 1.5, err));
+    CHECK(err == "the value must be from 0 to 1");
+    CHECK_FALSE(inst.automateParameter(1, -0.01, err));
+    CHECK_FALSE(inst.automateParameter(1, std::nan(""), err));
+    CHECK(inst.hostParameters() == std::vector<Vst3Instrument::ParameterValue>{{1, 0.75}});
+
+    // A render: the saved state (gain 0.5, the processor never heard the 0.75)
+    // plus the host's values -> plays at 0.75; without them at 0.5.
+    Vst3Instrument fresh;
+    REQUIRE(fresh.load(MINIDAW_TEST_VST3, testSynthClass(), 48000, err));
+    RenderJob job;
+    REQUIRE(fresh.getState(job.state, job.controllerState, err));
+    job.module = MINIDAW_TEST_VST3;
+    job.classId = testSynthClass();
+    job.sampleRate = 48000;
+    job.events = {{0, {0x90, 69, 127}, 3}, {4000, {0x80, 69, 0}, 3}};
+    job.takeFrames = 4800;
+    auto renderPeak = [&](const std::string& name) {
+        job.out = dir.path() / name;
+        OfflineRenderer render;
+        REQUIRE(render.start(job, err));
+        while (!render.done()) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        const RenderResult res = render.finish();
+        INFO(res.error);
+        REQUIRE(res.ok);
+        return res.peak;
+    };
+    CHECK(renderPeak("plain.wav") == Approx(0.5f).margin(0.01));
+    job.parameters = inst.hostParameters();
+    CHECK(renderPeak("automated.wav") == Approx(0.75f).margin(0.01));
+    job.parameters = {{99, 0.5}};  // a parameter the plugin does not have: refused at start
+    {
+        OfflineRenderer render;
+        job.out = dir.path() / "bad.wav";
+        CHECK_FALSE(render.start(job, err));
+        CHECK(err == "parameter 99: the instrument has no parameter 99");
+    }
+
+    // Cleared by a program, a state and unloading.
+    REQUIRE(inst.selectProgram(0, err));
+    CHECK(inst.hostParameters().empty());
+    REQUIRE(inst.automateParameter(1, 0.3, err));
+    std::string comp, ctrl;
+    REQUIRE(fresh.getState(comp, ctrl, err));
+    REQUIRE(inst.setState(comp, ctrl, err));
+    CHECK(inst.hostParameters().empty());
+    REQUIRE(inst.automateParameter(1, 0.3, err));
+    inst.unload();
+    CHECK(inst.hostParameters().empty());
+    CHECK(inst.parameters().empty());
+    CHECK_FALSE(inst.automateParameter(1, 0.3, err));
+    CHECK(err == "no instrument loaded");
+}
+
 TEST_CASE("T-VST-33: the plugin's program list: names, current, choosing one changes the sound", "[vst][T-VST-33]")
 {
     Vst3Instrument inst;

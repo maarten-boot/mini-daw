@@ -131,6 +131,14 @@ instrument last "DX7 V"
 expect log.errors == 0
 ```
 
+To test how an instrument reacts to its controls, set a parameter the way automation would, by its ID or its title, with a value from 0 to 1. Export audio and Render then hear it too:
+
+```
+params 1                        # writes ID, title and value of every parameter into the report
+param 1 "Cutoff" 0.25           # or: param 1 1234 0.25
+expect tracks.1.params.1234 == 0.25
+```
+
 The report lists each line as `ok` or `FAIL`, with the log lines it caused. The exit code is 0 when every line worked, 1 otherwise, 2 for a script with mistakes (nothing is run), 3 if mini-daw is already running with that config (use `--config` with another folder). Examples are in `tests/scripts/`.
 
 ### Remote control (HTTP + JSON)

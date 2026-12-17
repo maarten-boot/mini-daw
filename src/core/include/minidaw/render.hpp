@@ -28,6 +28,9 @@ struct RenderJob {
     std::filesystem::path module;
     std::string classId;
     std::string state, controllerState;   // the plugin's settings (as saved in the project)
+    // Host automation set on the live instrument (P38, Vst3Instrument::hostParameters):
+    // given to the second instance after the state, before its first block.
+    std::vector<Vst3Instrument::ParameterValue> parameters;
     unsigned int sampleRate = 48000;
     std::vector<MidiEvent> events;        // the take's events, frames from the take's start
     std::uint64_t takeFrames = 0;         // the take's length (its end of track)

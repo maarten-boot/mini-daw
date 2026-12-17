@@ -118,6 +118,7 @@ struct ScriptRun {
     bool done = false;
     int commands = 0;
     int failures = 0;
+    nlohmann::json paramsAnswer;    // `params` over remote control: the list for the answer (P38)
     // The line that is running over several frames: slow work, a scan, wait or wait-for.
     enum class Pending { None, Busy, Scan, Wait, WaitFor, Export, Compact } pending = Pending::None;
     std::size_t compactDoneAtStart = 0, compactFailedAtStart = 0;  // `compact`: counted from here
@@ -2237,6 +2238,7 @@ void startRender(AppState& app, int number)
     job.classId = it->second->classId();
     job.state = t->instrumentState;
     job.controllerState = t->instrumentControllerState;
+    job.parameters = it->second->hostParameters();  // P38
     job.sampleRate = instrumentRate(app);
     job.events = minidaw::smfToFrames(d, job.sampleRate);
     job.takeFrames = t->takeFrames;
@@ -3019,7 +3021,7 @@ std::vector<minidaw::ExportItem> audioExportItems(AppState& app, bool readFiles 
     if (readFiles) refreshInstrumentStates(app);  // the instruments' settings as they are now
     minidaw::ExportInstruments inst;
     for (const auto& [n, i] : app.instruments) {
-        if (i->loaded()) inst[n] = {i->modulePath(), i->classId()};
+        if (i->loaded()) inst[n] = {i->modulePath(), i->classId(), i->hostParameters()};
     }
     const unsigned int rate = instrumentRate(app);
     std::vector<minidaw::ExportItem> items;
@@ -6444,9 +6446,32 @@ std::string scriptReportHeader(const std::filesystem::path& script, const std::f
            ", " + when + ", config " + minidaw::pathToUtf8(config) + '\n';
 }
 
-// What a script can check: mini-daw's state as JSON (expect, wait-for, state).
-nlohmann::json scriptState(AppState& app)
+// A track's instrument parameters (P38): {"<ID>": value 0..1}, for expect / wait-for paths.
+nlohmann::json instrumentParamValues(const minidaw::Vst3Instrument& inst)
 {
+    nlohmann::json out = nlohmann::json::object();
+    for (const auto& p : inst.parameters()) out[std::to_string(p.id)] = p.value;
+    return out;
+}
+
+// The whole list for `params` (P38).
+nlohmann::json instrumentParamList(const minidaw::Vst3Instrument& inst)
+{
+    nlohmann::json out = nlohmann::json::array();
+    for (const auto& p : inst.parameters()) {
+        out.push_back({{"id", p.id}, {"title", p.title}, {"value", p.value}, {"text", p.text}, {"units", p.units},
+                       {"default", p.defaultValue}, {"steps", p.steps}, {"readOnly", p.readOnly}, {"hidden", p.hidden},
+                       {"automatable", p.automatable}, {"programChange", p.programChange}});
+    }
+    return out;
+}
+
+// What a script can check: mini-daw's state as JSON (expect, wait-for, state).
+// `path` (expect / wait-for): "tracks.N.params..." adds track N's instrument
+// parameters, which are left out otherwise (a plugin can have thousands; P38).
+nlohmann::json scriptState(AppState& app, std::string_view path = {})
+{
+    const std::optional<int> paramsOf = minidaw::paramsPathTrack(path);
     using nlohmann::json;
     const auto& info = app.audio.info();
     json tracks = json::object();
@@ -6467,6 +6492,10 @@ nlohmann::json scriptState(AppState& app)
             j["loaded"] = app.instruments.count(t.number) != 0;
             j["editorOpen"] = app.pluginWindows.isOpen(t.number);
             j["preset"] = t.instrumentPreset;
+            if (paramsOf && *paramsOf == t.number) {
+                const auto it = app.instruments.find(t.number);
+                if (it != app.instruments.end() && it->second->loaded()) j["params"] = instrumentParamValues(*it->second);
+            }
         } else {
             j["soundOf"] = t.instrumentOf;  // 0: not a linked sound track
             j["soundFrom"] = t.soundFromRecording ? "recording" : "instrument";
@@ -6534,6 +6563,7 @@ void scriptFinish(AppState& app, bool ok, const std::string& note)
         const std::string line = sr.current ? sr.current->text : std::string();
         nlohmann::json body = {{"ok", ok}, {"line", line}, {"note", note}, {"seconds", seconds}, {"log", sr.logLines}};
         if (sr.current && sr.current->words[0] == "state") body["state"] = scriptState(app);
+        if (ok && sr.current && sr.current->words[0] == "params") body["params"] = sr.paramsAnswer;  // P38
         ++sr.commands;
         if (!ok) ++sr.failures;
         const std::string what = "Remote " + sr.client + ": " + line + (ok ? " - ok" : " - FAILED") +
@@ -6659,7 +6689,7 @@ void scriptStart(AppState& app, const minidaw::ScriptLine& line)
         const std::string op = w.size() == 4 ? w[2] : "==";
         std::string seen, err;
         const bool holds =
-            minidaw::compareStateValue(scriptState(app), w[1], op, w.back(), seen, err, line.quoted.back());
+            minidaw::compareStateValue(scriptState(app, w[1]), w[1], op, w.back(), seen, err, line.quoted.back());
         if (!err.empty()) {
             fail(err);
         } else if (holds) {
@@ -6851,6 +6881,82 @@ void scriptStart(AppState& app, const minidaw::ScriptLine& line)
                 sr.pending = ScriptRun::Pending::Busy;
             }
         }
+    } else if (cmd == "param" || cmd == "params") {  // P38, SPEC-RUN-04
+        minidaw::Track* t = scriptTrack(app, w[1], why);
+        if (!t) {
+            fail(why);
+            return;
+        }
+        if (t->kind != minidaw::TrackKind::Midi) {
+            fail("track " + w[1] + " is not a MIDI track");
+            return;
+        }
+        const auto it = app.instruments.find(t->number);
+        if (it == app.instruments.end() || !it->second->loaded()) {
+            fail("track " + w[1] + " has no instrument loaded");
+            return;
+        }
+        minidaw::Vst3Instrument& inst = *it->second;
+        if (cmd == "params") {
+            const nlohmann::json list = instrumentParamList(inst);
+            if (sr.remote) {
+                sr.paramsAnswer = list;
+                ok(std::to_string(list.size()) + " parameter(s)");
+                sr.paramsAnswer = nullptr;
+                return;
+            }
+            ok(std::to_string(list.size()) + " parameter(s) of " + inst.name());
+            for (const auto& p : list) {
+                std::string flags;
+                if (p["readOnly"].get<bool>()) flags += " read-only";
+                if (p["hidden"].get<bool>()) flags += " hidden";
+                if (p["programChange"].get<bool>()) flags += " program";
+                if (p["steps"].get<int>() > 0) flags += " steps " + std::to_string(p["steps"].get<int>());
+                std::string text = p["text"].get<std::string>();
+                if (!p["units"].get<std::string>().empty()) text += " " + p["units"].get<std::string>();
+                // JSON quoting keeps odd titles on one line; never throws on bytes that are not UTF-8 (AA1).
+                sr.report << "        param " << p["id"].get<std::uint32_t>() << "  "
+                          << minidaw::stateText(p["title"]) << "  " << minidaw::formatDouble(p["value"].get<double>())
+                          << (text.empty() ? std::string() : "  " + minidaw::stateText(text))
+                          << (flags.empty() ? std::string() : " " + flags) << '\n';
+            }
+            sr.report.flush();
+            return;
+        }
+        // By ID (digits, not quoted) or by title (any case; one match only).
+        std::uint32_t id = 0;
+        std::string title;
+        if (const auto byId = minidaw::parseParameterId(w[2], line.quoted[2])) {
+            id = *byId;
+        } else {
+            const std::string wanted = lowerWord(w[2]);
+            std::vector<minidaw::Vst3Instrument::Parameter> found;
+            for (const auto& p : inst.parameters()) {
+                if (lowerWord(p.title) == wanted) found.push_back(p);
+            }
+            if (found.empty()) {
+                fail(inst.name() + " has no parameter \"" + w[2] + "\" (params lists them)");
+                return;
+            }
+            if (found.size() > 1) {
+                std::string ids;
+                for (const auto& p : found) ids += (ids.empty() ? "" : ", ") + std::to_string(p.id);
+                fail("more than one parameter is called \"" + w[2] + "\": use its ID (" + ids + ")");
+                return;
+            }
+            id = found.front().id;
+        }
+        const double value = minidaw::parseScriptUnit(w[3]).value_or(-1.0);  // checked by parseScript
+        if (!inst.automateParameter(id, value, why)) {
+            fail(why);
+            return;
+        }
+        minidaw::Vst3Instrument::Parameter p;
+        inst.parameter(id, p);
+        app.log.info("Track " + std::to_string(t->number) + " \"" + t->name + "\": parameter " + std::to_string(id) +
+                     " \"" + p.title + "\" set to " + minidaw::formatDouble(value) + " (host automation)");
+        ok("\"" + p.title + "\" (" + std::to_string(id) + ") = " + minidaw::formatDouble(p.value) +
+           (p.text.empty() ? std::string() : " (" + p.text + (p.units.empty() ? "" : " " + p.units) + ")"));
     } else if (cmd == "output") {
         minidaw::Track* t = scriptTrack(app, w[1], why);
         if (!t) {
@@ -7005,7 +7111,7 @@ bool continueLine(AppState& app, ScriptRun& sr)
         const auto& w = sr.current->words;
         const std::string op = w.size() == 5 ? w[3] : "==";
         std::string seen, err;
-        const bool holds = minidaw::compareStateValue(scriptState(app), w[2], op, w.back(), seen, err,
+        const bool holds = minidaw::compareStateValue(scriptState(app, w[2]), w[2], op, w.back(), seen, err,
                                                       sr.current->quoted.back());
         if (!err.empty()) {
             scriptFinish(app, false, err);

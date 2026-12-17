@@ -21,6 +21,7 @@
 #include <nlohmann/json.hpp>
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -76,6 +77,15 @@ bool compareStateValue(const nlohmann::json& state, std::string_view path, std::
 std::string stateText(const nlohmann::json& state, int indent = -1);
 // The operator words compareStateValue knows.
 bool isCompareOperator(std::string_view op);
+
+// param (P38): "0.25" -> 0.25; nothing unless a number from 0 to 1.
+std::optional<double> parseScriptUnit(std::string_view text);
+// param (P38): a parameter ID is a word of digits not written in quotes (up to
+// 4294967295); anything else is a title.
+std::optional<std::uint32_t> parseParameterId(std::string_view word, bool quoted);
+// "tracks.3.params" or "tracks.3.params.<ID>" -> 3: the state only holds a
+// track's parameters when an expect / wait-for path asks for them (P38).
+std::optional<int> paramsPathTrack(std::string_view path);
 
 // "1.5" -> 1.5 seconds; for wait and the time limits (0 to 3600). Nothing if not a number in range.
 std::optional<double> parseScriptSeconds(std::string_view text);

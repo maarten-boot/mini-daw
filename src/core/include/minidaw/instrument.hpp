@@ -93,6 +93,42 @@ public:
     // A parameter change from the host (any thread except the audio thread):
     // given to the processor in its next block.
     void setParameter(std::uint32_t id, double normalized);
+
+    // The plugin's parameters as its controller lists them (P38, SPEC-RUN-04). GUI thread.
+    struct Parameter {
+        std::uint32_t id = 0;
+        std::string title;         // UTF-8
+        std::string units;
+        std::string text;          // the value as the plugin writes it ("-6.0 dB"); may be empty
+        double value = 0;          // normalized 0..1, as the controller has it now
+        double defaultValue = 0;
+        int steps = 0;             // 0 = continuous
+        bool readOnly = false;
+        bool hidden = false;
+        bool automatable = false;
+        bool programChange = false;
+    };
+    std::vector<Parameter> parameters() const;
+    // One parameter by its ID; false when the plugin has none with it.
+    bool parameter(std::uint32_t id, Parameter& out) const;
+
+    // Host automation (P38): the controller gets the value (setParamNormalized,
+    // an open editor follows) and the processor gets it through its parameter
+    // changes in its next block, so it hears it as automation. Refused for an
+    // unknown or read-only parameter, a value outside 0..1, or nothing loaded.
+    // GUI thread. The value is remembered (see hostParameters).
+    static constexpr std::size_t kMaxHostParameters = 512;
+    bool automateParameter(std::uint32_t id, double normalized, std::string& error);
+    // What automateParameter set since the plugin was loaded, by ID; cleared by
+    // setState (also a preset), selectProgram and unload, and per ID by an edit
+    // in the plugin's own controller. An offline render of this instrument
+    // gives these to its second instance after the saved state (RenderJob).
+    struct ParameterValue {
+        std::uint32_t id = 0;
+        double value = 0;
+        bool operator==(const ParameterValue&) const = default;
+    };
+    std::vector<ParameterValue> hostParameters() const;
     // GUI thread, every frame: passes parameter changes from the processor to
     // the controller (so an editor shows them).
     void idle();
@@ -117,7 +153,8 @@ public:
 private:
     friend class InstrumentEditor;
     friend class ComponentHandlerImpl;
-    void queueParameter(std::uint32_t id, double normalized, bool fromController);
+    bool queueParameter(std::uint32_t id, double normalized, bool fromController);
+    void forgetHostParameter(std::uint32_t id);
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };

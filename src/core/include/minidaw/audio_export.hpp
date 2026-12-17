@@ -81,6 +81,7 @@ struct ExportItem {
 struct ExportInstrument {
     std::filesystem::path module;
     std::string classId;
+    std::vector<Vst3Instrument::ParameterValue> parameters;  // host automation (P38)
 };
 using ExportInstruments = std::map<int, ExportInstrument>;
 

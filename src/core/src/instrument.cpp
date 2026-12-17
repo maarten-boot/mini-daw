@@ -30,6 +30,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstring>
+#include <map>
 #include <mutex>
 #include <utility>
 
@@ -70,6 +71,7 @@ public:
     tresult PLUGIN_API performEdit(ParamID id, ParamValue value) override
     {
         owner_->queueParameter(id, value, /*fromController=*/true);
+        owner_->forgetHostParameter(id);  // the plugin's own edit replaces the host's value (P38)
         return kResultOk;
     }
     tresult PLUGIN_API endEdit(ParamID) override { return kResultOk; }
@@ -118,7 +120,8 @@ struct Vst3Instrument::Impl {
 
     SpscRing<ParamChange> toProcessor{1024};   // host/editor -> audio thread
     SpscRing<ParamChange> toController{1024};  // audio thread -> GUI thread (idle)
-    std::mutex setParamMutex;                  // several host threads may call setParameter
+    std::mutex setParamMutex;                  // several host threads may call setParameter; guards hostParams
+    std::map<ParamID, ParamValue> hostParams;  // set by automateParameter (P38)
     InstrumentEditor* editor = nullptr;        // the open editor, if any (GUI thread)
 };
 
@@ -307,6 +310,10 @@ void Vst3Instrument::unload()
     m.classId.clear();
     m.modulePath.clear();
     m.serial = 0;
+    {
+        std::lock_guard<std::mutex> lock(m.setParamMutex);
+        m.hostParams.clear();
+    }
     ParamChange scratch[64];
     while (m.toProcessor.read(scratch, 64) > 0) {
     }
@@ -352,6 +359,10 @@ bool Vst3Instrument::setState(const std::string& component, const std::string& c
     if (m.component->setState(&cs) != kResultOk) {
         error = "The plugin did not accept the saved state.";
         return false;
+    }
+    {
+        std::lock_guard<std::mutex> lock(m.setParamMutex);
+        m.hostParams.clear();  // the state's values from now on (P38)
     }
     if (m.controller) {
         // The processor's state is what sounds; a controller that refuses its part is
@@ -480,7 +491,118 @@ bool Vst3Instrument::selectProgram(int index, std::string& error)
     detail::NoErrorDialogs noDialogs;
     c->setParamNormalized(p.parameter, v);   // the controller (and an open editor) follows
     queueParameter(p.parameter, v, false);   // the processor, at its next block
+    {
+        std::lock_guard<std::mutex> lock(impl_->setParamMutex);
+        impl_->hostParams.clear();  // a program sets the plugin's values (P38)
+    }
     return true;
+}
+
+namespace {
+
+Vst3Instrument::Parameter parameterFrom(IEditController* c, const ParameterInfo& pi)
+{
+    Vst3Instrument::Parameter p;
+    p.id = pi.id;
+    p.title = Steinberg::Vst::StringConvert::convert(pi.title);
+    p.units = Steinberg::Vst::StringConvert::convert(pi.units);
+    p.value = c->getParamNormalized(pi.id);
+    p.defaultValue = pi.defaultNormalizedValue;
+    p.steps = pi.stepCount > 0 ? pi.stepCount : 0;
+    p.readOnly = (pi.flags & ParameterInfo::kIsReadOnly) != 0;
+    p.hidden = (pi.flags & ParameterInfo::kIsHidden) != 0;
+    p.automatable = (pi.flags & ParameterInfo::kCanAutomate) != 0;
+    p.programChange = (pi.flags & ParameterInfo::kIsProgramChange) != 0;
+    String128 text{};
+    if (c->getParamStringByValue(pi.id, p.value, text) == kResultOk) p.text = Steinberg::Vst::StringConvert::convert(text);
+    return p;
+}
+
+} // namespace
+
+std::vector<Vst3Instrument::Parameter> Vst3Instrument::parameters() const
+{
+    std::vector<Parameter> out;
+    IEditController* c = impl_->controller.get();
+    if (!impl_->active || c == nullptr) return out;
+    detail::NoErrorDialogs noDialogs;
+    const int32 n = c->getParameterCount();
+    out.reserve(n > 0 ? static_cast<std::size_t>(n) : 0);
+    for (int32 i = 0; i < n; ++i) {
+        ParameterInfo pi{};
+        if (c->getParameterInfo(i, pi) == kResultOk) out.push_back(parameterFrom(c, pi));
+    }
+    return out;
+}
+
+bool Vst3Instrument::parameter(std::uint32_t id, Parameter& out) const
+{
+    IEditController* c = impl_->controller.get();
+    if (!impl_->active || c == nullptr) return false;
+    detail::NoErrorDialogs noDialogs;
+    const int32 n = c->getParameterCount();
+    for (int32 i = 0; i < n; ++i) {
+        ParameterInfo pi{};
+        if (c->getParameterInfo(i, pi) == kResultOk && pi.id == id) {
+            out = parameterFrom(c, pi);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool Vst3Instrument::automateParameter(std::uint32_t id, double normalized, std::string& error)
+{
+    Impl& m = *impl_;
+    IEditController* c = m.controller.get();
+    if (!m.active || c == nullptr) {
+        error = "no instrument loaded";
+        return false;
+    }
+    if (!(normalized >= 0.0 && normalized <= 1.0)) {  // also NaN
+        error = "the value must be from 0 to 1";
+        return false;
+    }
+    Parameter p;
+    if (!parameter(id, p)) {
+        error = "the instrument has no parameter " + std::to_string(id);
+        return false;
+    }
+    if (p.readOnly) {
+        error = "parameter " + std::to_string(id) + " \"" + p.title + "\" is read-only";
+        return false;
+    }
+    {
+        std::lock_guard<std::mutex> lock(m.setParamMutex);
+        if (m.hostParams.count(id) == 0 && m.hostParams.size() >= kMaxHostParameters) {
+            error = "at most " + std::to_string(kMaxHostParameters) + " parameters can be set this way";
+            return false;
+        }
+    }
+    detail::NoErrorDialogs noDialogs;
+    c->setParamNormalized(id, normalized);  // the controller (and an open editor) follows
+    if (!queueParameter(id, normalized, false)) {  // the processor, at its next block
+        error = "too many parameter changes are waiting for the instrument (is the audio running?)";
+        return false;
+    }
+    std::lock_guard<std::mutex> lock(m.setParamMutex);
+    m.hostParams[id] = normalized;
+    return true;
+}
+
+std::vector<Vst3Instrument::ParameterValue> Vst3Instrument::hostParameters() const
+{
+    std::lock_guard<std::mutex> lock(impl_->setParamMutex);
+    std::vector<ParameterValue> out;
+    out.reserve(impl_->hostParams.size());
+    for (const auto& [id, v] : impl_->hostParams) out.push_back({id, v});
+    return out;
+}
+
+void Vst3Instrument::forgetHostParameter(std::uint32_t id)
+{
+    std::lock_guard<std::mutex> lock(impl_->setParamMutex);
+    impl_->hostParams.erase(id);
 }
 
 bool Vst3Instrument::savePreset(const std::filesystem::path& file, std::string& error) const
@@ -515,11 +637,11 @@ void Vst3Instrument::setParameter(std::uint32_t id, double normalized)
     queueParameter(id, normalized, false);
 }
 
-void Vst3Instrument::queueParameter(std::uint32_t id, double normalized, bool fromController)
+bool Vst3Instrument::queueParameter(std::uint32_t id, double normalized, bool fromController)
 {
     std::lock_guard<std::mutex> lock(impl_->setParamMutex);  // not the audio thread
     ParamChange c{id, normalized, fromController};
-    impl_->toProcessor.write(&c, 1);
+    return impl_->toProcessor.write(&c, 1);
 }
 
 Vst3Instrument::RestartRequest Vst3Instrument::takeRestartRequest()

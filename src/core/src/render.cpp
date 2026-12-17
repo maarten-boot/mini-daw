@@ -34,6 +34,14 @@ bool OfflineRenderer::start(RenderJob job, std::string& error)
         instrument_.unload();
         return false;
     }
+    for (const auto& p : job_.parameters) {
+        std::string why;
+        if (!instrument_.automateParameter(p.id, p.value, why)) {
+            error = "parameter " + std::to_string(p.id) + ": " + why;
+            instrument_.unload();
+            return false;
+        }
+    }
     done_.store(false);
     cancel_.store(false);
     position_.store(0);

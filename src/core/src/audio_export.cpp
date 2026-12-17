@@ -604,6 +604,7 @@ bool addRender(ExportItem& item, const fs::path& file, const Track& t, const Exp
     job.classId = inst.classId;
     job.state = t.instrumentState;
     job.controllerState = t.instrumentControllerState;
+    job.parameters = inst.parameters;
     job.sampleRate = rate;
     if (readFiles) {
         std::uint64_t end = 0;

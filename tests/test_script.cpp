@@ -165,3 +165,48 @@ TEST_CASE("T-RUN-03: state values and expect", "[run][script][T-RUN-03]")
     CHECK_FALSE(parseScriptSeconds("3601"));
     CHECK_FALSE(parseScriptSeconds("1s"));
 }
+
+TEST_CASE("T-RUN-08: param words: value, parameter ID or title, the state path", "[run][script][T-RUN-08]")
+{
+    CHECK(parseScriptUnit("0") == 0.0);
+    CHECK(parseScriptUnit("1") == 1.0);
+    CHECK(parseScriptUnit("0.25") == 0.25);
+    CHECK_FALSE(parseScriptUnit("1.01"));
+    CHECK_FALSE(parseScriptUnit("-0.1"));
+    CHECK_FALSE(parseScriptUnit("nan"));
+    CHECK_FALSE(parseScriptUnit("half"));
+    CHECK_FALSE(parseScriptUnit(""));
+
+    CHECK(parseParameterId("0", false) == 0u);
+    CHECK(parseParameterId("1234", false) == 1234u);
+    CHECK(parseParameterId("4294967295", false) == 4294967295u);
+    CHECK_FALSE(parseParameterId("4294967296", false));  // over 32 bits: a title
+    CHECK_FALSE(parseParameterId("12", true));            // in quotes: a title
+    CHECK_FALSE(parseParameterId("Gain", false));
+    CHECK_FALSE(parseParameterId("-1", false));
+    CHECK_FALSE(parseParameterId("1.5", false));
+    CHECK_FALSE(parseParameterId("", false));
+
+    CHECK(paramsPathTrack("tracks.3.params") == 3);
+    CHECK(paramsPathTrack("tracks.3.params.1234") == 3);
+    CHECK(paramsPathTrack("tracks.12.params.7") == 12);
+    CHECK_FALSE(paramsPathTrack("tracks.3.paramsx"));
+    CHECK_FALSE(paramsPathTrack("tracks.3.instrument"));
+    CHECK_FALSE(paramsPathTrack("tracks.x.params"));
+    CHECK_FALSE(paramsPathTrack("tracks.0.params"));
+    CHECK_FALSE(paramsPathTrack("tracks..params"));
+    CHECK_FALSE(paramsPathTrack("playing"));
+    CHECK_FALSE(paramsPathTrack(""));
+
+    // Checked before the script runs: the value; the number of words.
+    const ScriptParse p = parseScript("param 1 Gain 0.5\nparam 1 \"Cut off\" 1\nparams last\n"
+                                      "param 1 Gain 2\nparam 1 Gain\nparams\nparam 1 2 x\n");
+    CHECK(p.lines.size() == 3);
+    REQUIRE(p.errors.size() == 4);
+    CHECK(p.errors[0] == "line 4: \"2\" is not a value from 0 to 1");
+    CHECK(p.errors[1].rfind("line 5: use: param <track>", 0) == 0);
+    CHECK(p.errors[2] == "line 6: use: params <track>");
+    CHECK(p.errors[3] == "line 7: \"x\" is not a value from 0 to 1");
+    REQUIRE(findScriptCommand("param"));
+    REQUIRE(findScriptCommand("params"));
+}

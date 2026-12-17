@@ -1,0 +1,17 @@
+open "@WORK@/project"
+scan
+instrument 1 "mini-daw test synth"
+params 1
+expect tracks.1.params.1 == 0.5
+export-audio "@WORK@/before" song wav
+param 1 gain 0.25
+expect tracks.1.params.1 == 0.25
+export-audio "@WORK@/after" song wav
+param 1 1 0.75
+wait-for 5 tracks.1.params.1 == 0.75
+param 1 "1" 0.5
+param 1 2 0.5
+param 1 99 0.5
+param 2 gain 0.5
+param 7 gain 0.5
+expect tracks.1.params.1 == 0.75

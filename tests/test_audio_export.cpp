@@ -524,7 +524,7 @@ TEST_CASE("T-PRJ-12: the song as Play plays it: mixer, Sound from, instruments",
     tracks[5].midiOut = "MIDI Out 1";
     tracks[5].take = dir.path() / "03-Keys.mid";
     ExportInstruments inst;
-    inst[3] = {MINIDAW_TEST_VST3, "0123"};
+    inst[3] = {MINIDAW_TEST_VST3, "0123", {}};
 
     SECTION("mix: muted out, instrument rendered, its recorded sound silent")
     {

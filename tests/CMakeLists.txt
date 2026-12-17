@@ -177,18 +177,21 @@ set_tests_properties("T-PRJ-10: XSD" PROPERTIES SKIP_REGULAR_EXPRESSION "SKIPPED
 # display they are skipped). Each case: script name, exit code, texts the
 # report (or the errors) must contain.
 if(UNIX AND NOT APPLE AND TARGET minidaw)
-    # minidaw_script_test(<name> <exit code> [IN <texts>...] [NOT_IN <texts>...] [HOLD_LOCK])
+    # minidaw_script_test(<name> <exit code> [IN <texts>...] [NOT_IN <texts>...] [HOLD_LOCK] [ID <test ID>])
     function(minidaw_script_test name code)
-        cmake_parse_arguments(PARSE_ARGV 2 arg "HOLD_LOCK" "" "IN;NOT_IN")
+        cmake_parse_arguments(PARSE_ARGV 2 arg "HOLD_LOCK" "ID" "IN;NOT_IN")
+        if(NOT arg_ID)
+            set(arg_ID T-RUN-04)
+        endif()
         set(dir ${PROJECT_SOURCE_DIR}/tests/scripts)
         string(REPLACE ";" "|" wanted "${arg_IN}")  # passed as one value, split again in the script
         string(REPLACE ";" "|" unwanted "${arg_NOT_IN}")
-        add_test(NAME "T-RUN-04: script ${name}"
+        add_test(NAME "${arg_ID}: script ${name}"
             COMMAND ${CMAKE_COMMAND} -DMINIDAW=$<TARGET_FILE:minidaw> -DVST3DIR=${CMAKE_CURRENT_BINARY_DIR}/vst3
                     -DWORK=${CMAKE_CURRENT_BINARY_DIR}/script-${name} -DSCRIPT=${dir}/${name}.txt
                     -DEXPECT_EXIT=${code} "-DEXPECT_IN_REPORT=${wanted}" "-DEXPECT_NOT_IN_REPORT=${unwanted}"
                     -DHOLD_LOCK=${arg_HOLD_LOCK} -P ${dir}/run_script.cmake)
-        set_tests_properties("T-RUN-04: script ${name}" PROPERTIES
+        set_tests_properties("${arg_ID}: script ${name}" PROPERTIES
             LABELS "script" SKIP_REGULAR_EXPRESSION "SKIPPED: no display" TIMEOUT 150)
     endfunction()
     minidaw_script_test(basic 0 IN "Result: 28 command(s), 0 failed")
@@ -215,6 +218,11 @@ if(UNIX AND NOT APPLE AND TARGET minidaw)
     minidaw_script_test(loglines 0 IN "Track 1 \"MIDI 1\" added" "Track 1 \"MIDI 1\" removed"
         "Track 2 \"MIDI 1 sound\" is now a normal audio track" "Result: 7 command(s), 0 failed"
         NOT_IN "output (no MIDI output)")
+    minidaw_script_test(param 1 ID T-RUN-08 IN "7 parameter(s) of mini-daw Test Synth" "param 1  \"Gain\"  0.5  \"0.5000\""
+        "param 2  \"Editor scale\"  0  \"0.0000\"  read-only hidden"
+        "\"Gain\" (1) = 0.25" "parameter 1 \"Gain\" set to 0.25 (host automation)" "\"Gain\" (1) = 0.75"
+        "has no parameter \"1\"" "parameter 2 \"Editor scale\" is read-only" "the instrument has no parameter 99"
+        "track 2 is not a MIDI track" "there is no track 7" "Result: 17 command(s), 5 failed")
 endif()
 
 # Licence checks (T-LIC-02, T-LIC-03). Needs Python 3; skipped if not found.
