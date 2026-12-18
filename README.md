@@ -8,15 +8,16 @@ A small program to record MIDI and audio input on several tracks at once, with m
 
 ## Status
 
-- **Version 1.4.0** (2026-12-17). What is in each release: [CHANGELOG.md](CHANGELOG.md).
+- **Version 1.5.0** (2026-12-18). What is in each release: [CHANGELOG.md](CHANGELOG.md).
   - 1.0.0: the first release, for Windows and Linux.
   - 1.1.0: macOS as a preview.
   - 1.2.0: the Connections tab and colours per tab.
   - 1.2.2: Connections first also after an update.
   - 1.3.0: a package for Debian 13 and Ubuntu 24.04 or newer (`.deb`).
   - 1.4.0: plugin parameters from scripts and remote control (`param`, `params`).
+  - 1.5.0: the Timeline tab keeps its zoom.
 - The version is shown at the right of the menu bar and in Help → About, with the commit and CI run of the build.
-- Built in steps P2–P38, PL1, PL2: see `docs/planning/` for the Spec, Plan and test cases.
+- Built in steps P2–P39, PL1, PL2: see `docs/planning/` for the Spec, Plan and test cases.
 
 ## What it does
 

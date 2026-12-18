@@ -2,7 +2,7 @@
 
 Every release of mini-daw, newest first. A release's section here becomes its notes on GitHub (`tools/release_notes.py`; the release job refuses a tag without one), so links in it are full URLs. Before 1.0.0 there were no releases: the builds were numbered `0.<step>.<round>` after the steps in `docs/planning/Plan.md`. From 1.0.0 on: `1.<minor>.<patch>`, the minor number raised by a step that adds something, the patch number by fixes.
 
-## 1.5.0 — unreleased
+## 1.5.0 — 2026-12-18
 
 - The Timeline tab keeps its zoom: mini-daw starts with the zoom you used last (also after installing a new version), instead of 4 pixels per second each time. It is `zoom` under `[timeline]` in the config file.
 
