@@ -11,9 +11,14 @@
 - Crosscheck #35 first (`Crosscheck-2026-12-18.md`): P39 against Spec, docs, saving at close; no findings.
 - CHANGELOG `## 1.5.0 — 2026-12-18`, README status 1.5.0 and steps P2–P39, Spec v0.93, Plan.
 
+## Release 1.5.0 tagged
+- User: "pushed and tagged". CI on `73e5dc3` green (run 50264922313); tag `v1.5.0` = `73e5dc3`; release run 50269417367 green (linux, windows, macos, licence, 3× deb-install, release).
+- `dist/` emptied and filled from the release run (Windows + Linux + .deb), `TESTS.txt`: the Windows quick check is still open.
+- Draft release: the user checks and publishes it. Then 3 releases (1.5.0, 1.4.0, 1.3.0): propose removing release 1.3.0 (tag kept). No artifacts older than 14 days.
+
 ## Handover (state at 2026-12-18)
-- **Where it stopped:** P39 (Timeline zoom kept) pushed; crosscheck #35 and release 1.5.0 prepared, committed, not pushed. Before that: P39, CI green (run 50159999790); `dist/` holds that build; its tests (T-PLAY-23 M, T-RUN-08 M) passed on Linux. Released: 1.4.0 (1.3.0 kept; 1.2.2 removed).
-- **Next:** push; CI green; the user tags `v1.5.0`; check the release run; the user checks and publishes the draft; `dist/` from the release run. Windows: the quick install check of 1.4.0 / 1.5.0 not reported.
+- **Where it stopped:** release 1.5.0 tagged (`73e5dc3`), release run 50269417367 green, draft waiting for the user to publish. `dist/` holds the release build. T-PLAY-23 M and T-RUN-08 M passed on Linux. Released before: 1.4.0, 1.3.0 (1.2.2 removed, tag kept).
+- **Next:** the user publishes the 1.5.0 draft; then propose deleting release 1.3.0 (keep the tag; delete only after confirmation). Windows: the quick install check of 1.5.0 not reported.
 - **How to test:** scratch build `/tmp/claude-1000/s/535518444578/scratchpad/build` (Ninja Release, may be gone after a reboot); `DISPLAY=:77 ctest -j2` (start `Xvfb :77 -screen 0 1150x750x24 -noreset &` if `xdpyinfo -display :77` fails). 292 tests.
 - **Files to read first:** `Crosscheck-2026-12-17c.md` (last crosscheck), Plan rows P38 / P39, `src/core/src/config.cpp` (`[timeline] zoom`), `src/core/src/instrument.cpp` (host automation).
 - **Gotchas:** `./build` is used by the Brisbane project (`../mini-daw/build/src/mini-daw`, now `d20e65d`, 1.4.0); rebuild it only when Brisbane is not running tests, with `-j2`. Claude's token cannot rerun CI jobs, see draft releases or delete releases: the user does those. A macOS job may be cancelled for lack of runners: rerun it.
